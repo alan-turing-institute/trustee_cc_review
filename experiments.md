@@ -28,8 +28,9 @@ We use a system "Airy" hosted in UCL ARC's "Contender" testbed [@arc-contender].
 The lifecycle of a QEMU/KVM virtual machine configured with NVIDIA GPU passthrough was managed by three scripts on the host:
 
 - **`launch-gpuAB-vm.sh`** — Launch a TDX (Trusted Domain Extension) protected VM with GPU passthrough
-- **`launch-notdx-gpuAB-vm.sh`** — Launch a standard (non-TDX) VM with GPU passthrough
+- **`launch-notdx-gpuB-vm.sh`** — Launch a standard (non-TDX) VM with GPU passthrough
 - **`shutdown-gpuAB-vm.sh`** — Gracefully power down the running VM
+- **`shutdown-gpuB-vm.sh`** — Gracefully power down the running VM
 
 ### VM Architecture
 
@@ -160,12 +161,7 @@ sudo /opt/tdxexpt/admin-scripts/launch-gpuAB-vm.sh
 
 #### Launch Non-TDX VM with GPU
 ```bash
-sudo /opt/tdxexpt/admin-scripts/launch-notdx-gpuAB-vm.sh
-```
-
-#### Shutdown VM
-```bash
-sudo /opt/tdxexpt/admin-scripts/shutdown-gpuAB-vm.sh
+sudo /opt/tdxexpt/admin-scripts/launch-notdx-gpuB-vm.sh
 ```
 
 #### Access VM Console
@@ -181,6 +177,7 @@ socat - UNIX-CONNECT:/tmp/gpuA-monitor.sock
 ```bash
 # Inside guest VM
 nvidia-smi          # List GPU devices
+nvidia-smi conf-compute -q # List confidential features
 lspci | grep NVIDIA # Verify PCIe detection
 dmesg | grep nvidia # Check driver initialization
 ```
@@ -231,25 +228,86 @@ This was done by injecting a marker string into the VMs memory by e.g. declaring
 ```python
 a = 'SECRET_MARKER_STRING'
 ```
-On the host, we then connect to the unix monitor socket by `socat - UNIX_CONNECT:/path/to/monitor.sock` and dump the memory of the VM into a file by issuing the command `dump-guest-memory <dump_filename>`. This results in a binary file we can search through for the marker string e.g. `grep -ao SECRET_MARKER_STRING <dump_filename>`.
+On the host, we then connect to the unix monitor socket by
+```bash
+socat - UNIX_CONNECT:/path/to/monitor.sock
+```
+and dump the memory of the VM into a file
+```bash
+dump-guest-memory <dump_filename>
+```
+This results in a binary file we can search through for the marker string e.g.
+```bash
+grep -ao SECRET_MARKER_STRING <dump_filename>
+```
 
 ## GPU Attestation
 
-The Nvidia Attestation SDK is an open source project for implementing and validating TEEs on Nvidia hardware. It provides C and Rust APIs and a CLI (`nvattest`) for generating and verifying attestation claims from a Nvidia GPU.
+The [Nvidia Attestation SDK](https://github.com/NVIDIA/attestation-sdk) is an open source project for implementing and validating TEEs on Nvidia hardware. It provides C and Rust APIs and a CLI (`nvattest`) for generating and verifying attestation claims from a Nvidia GPU.
+
+```bash
+root@td-guest:~# nvattest attest --device gpu --verifier remote --relying-party-policy ./nvidia_policy.rego
+2026-11-02 17:27:03.553 [attestation.cpp:278 attest_device] [info] Attesting GPUs
+2026-11-02 17:27:04.627 [attestation.cpp:306 attest_device] [info] Relying party policy ACCEPTED attestation results
+Devices:
+- Device 0:
+    Device Type: gpu
+    Hardware Model: GB20X
+    UEID: 675791391367096802304105717460824276061827055597
+    VBIOS Version: 98.02.8D.00.01
+    Driver Version: 615.71.09
+    Measurement Result: success
+    Attestation Report Cert Chain:
+        Status: valid, OCSP: good
+        Expires: 9999-12-31T23:59:59Z
+    Driver RIM Cert Chain:
+        Status: valid, OCSP: good
+        Expires: 2028-09-03T21:06:57Z
+    VBIOS RIM Cert Chain:
+        Status: valid, OCSP: good
+        Expires: 2027-08-26T10:19:38Z
+- Device 1:
+    Device Type: gpu
+    Hardware Model: GB20X
+    UEID: 365541325008625676674505745672393424310564038744
+    VBIOS Version: 98.02.8D.00.01
+    Driver Version: 615.71.09
+    Measurement Result: success
+    Attestation Report Cert Chain:
+        Status: valid, OCSP: good
+        Expires: 9999-12-31T23:59:59Z
+    Driver RIM Cert Chain:
+        Status: valid, OCSP: good
+        Expires: 2028-09-03T21:06:57Z
+    VBIOS RIM Cert Chain:
+        Status: valid, OCSP: good
+        Expires: 2027-08-26T10:19:38Z
+```
+
+Once the GPU has passed attestation, it must be set to ready state before running workloads
+```bash
+nvidia-smi conf-compute srs 1 # Set GPU in ready state
+```
 
 ## Example Workloads
 
-### Single GPU benchmarks
-
-#### Notes
+### Notes
 - The non-confidential VM fails to connect to the GPU at the moment so I haven't been able to add results from it.
 - The second GPU in the guest VMs is still offline due to hardware issues
 
-#### Conclusions
-- Compute in the CVM is not any slower than the bare metal host. Once the data is in the GPU memory everything works as usual
-- Data copy from host to device is 10x slower in the CVM. Need to confirm TDX is the only factor affecting it, but sounds plausible.
-- The variance in the sciml benchmarks has been estimated from 3 repeated runs of the benchmark.
-- The two SciML benchmarks move roughly the same amount of data (7.8 GB vs 8.4 GB), but `dms_structure` has a higher number of data copies (8093 vs 226) which could be the reason it performs worse on the CVM.
+### Benchmark Descriptions
+
+[**STREAM (NVIDIA)**](https://docs.nvidia.com/nvidia-hpc-benchmarks/index.html) — The NVIDIA STREAM benchmark measures peak memory bandwidth by performing vector operations (copy, scale, add, and triad) on large arrays in GPU memory. This benchmark is compute-light and primarily stresses the GPU's internal memory subsystem, making it useful for evaluating on-device memory performance independent of host-device communication overhead.
+
+[**nvbandwidth**](https://github.com/NVIDIA/nvbandwidth) — NVIDIA's nvbandwidth tool comprehensively measures GPU memory bandwidth and latency across multiple transfer paths: host-to-device (H→D), device-to-host (D→H), and device-local transfers. It supports different access patterns through compute engines (CE) and synchronous memory (SM) transfers, providing detailed profiling of PCIe and internal GPU bandwidth characteristics.
+
+[**sciml-bench dms_structure**](https://github.com/stfc-sciml/sciml-bench/blob/master/sciml_bench/docs/markdown/benchmarks/dms_structure.md) — The dms_structure benchmark automates analysis of X-ray diffuse multiple scattering (DMS) patterns to classify material phases in condensed matter physics. It performs binary and multi-phase image classification using PyTorch with batch size 32 and 30 epochs, stressing the GPU with frequent data movement (8093 copies of 7.8 GB total).
+
+[**sciml-bench em_denoise**](https://github.com/stfc-sciml/sciml-bench/blob/master/sciml_bench/docs/markdown/benchmarks/em_denoise.md) — The em_denoise benchmark improves signal-to-noise ratios in electron microscopy images using seven baseline denoising neural network models (U-Net, FFD-Net, etc.). Designed to enable low-dose experiments and improved time resolution in materials science, it uses PyTorch with batch size 128 and 2 epochs, with less frequent data movement (226 copies) despite larger total volume (8.4 GB).
+
+[**BCN2000 training**](https://github.com/imatge-upc/BCN20000/tree/main) — The BCN20000 benchmark trains deep learning models (ResNet, EfficientNet) for dermoscopic skin lesion classification on a medical imaging dataset. This represents medical image analysis workloads with standard supervised learning training loops, measuring GPU throughput in iterations per second.
+
+### Benchmark Results
 
 Benchmark | Metric | Host (bare metal) | Non-CC VM | TDX guest (CC on) | Non-CC VM / host | CC / non-CC VM
 -- | -- | -- | -- | -- | -- | --
@@ -259,11 +317,6 @@ Benchmark | Metric | Host (bare metal) | Non-CC VM | TDX guest (CC on) | Non-CC 
 [STREAM (NVIDIA)](https://docs.nvidia.com/nvidia-hpc-benchmarks/index.html) | Triad (GB/s) | 1,501.3 | 1,482.6 | 1,489.3 | 0.99 | 1.00
 [nvbandwidth](https://github.com/NVIDIA/nvbandwidth) | H→D memcpy, CE (GB/s) | 54.7 | 54.7 | 6.61 | 1.00 | 0.121
 [nvbandwidth](https://github.com/NVIDIA/nvbandwidth) | D→H memcpy, CE (GB/s) | 56.5 | 56.5 | 7.28 | 1.00 | 0.129
-[nvbandwidth](https://github.com/NVIDIA/nvbandwidth) | H→D bidirectional, CE (GB/s) | 48.7 | 50.8 | waived (CC) | 1.04 | —
-[nvbandwidth](https://github.com/NVIDIA/nvbandwidth) | D→H bidirectional, CE (GB/s) | 48.9 | 51.1 | waived (CC) | 1.04 | —
-[nvbandwidth](https://github.com/NVIDIA/nvbandwidth) | H→D memcpy, SM (GB/s) | 32.4 | 46.8 | waived (CC) | 1.44 | —
-[nvbandwidth](https://github.com/NVIDIA/nvbandwidth) | D→H memcpy, SM (GB/s) | 51.2 | 51.2 | waived (CC) | 1.00 | —
-[nvbandwidth](https://github.com/NVIDIA/nvbandwidth) | Host–device latency, SM (ns) | 1,115 | 1,149 | waived (CC) | 1.03 | —
 [nvbandwidth](https://github.com/NVIDIA/nvbandwidth) | Device-local copy, CE (GB/s) | 730.0 | 730.3 | 728.9 | 1.00 | 1.00
 [nvbandwidth](https://github.com/NVIDIA/nvbandwidth) | Device-local copy, SM (GB/s) | 720.9 | 719.7 | 718.0 | 1.00 | 1.00
 [nvbandwidth](https://github.com/NVIDIA/nvbandwidth) | Device-local copy, TMA (GB/s) | 731.9 | 732.7 | 731.6 | 1.00 | 1.00
@@ -272,5 +325,11 @@ Benchmark | Metric | Host (bare metal) | Non-CC VM | TDX guest (CC on) | Non-CC 
 [sciml-bench dms_structure](https://github.com/stfc-sciml/sciml-bench/blob/master/sciml_bench/docs/markdown/benchmarks/dms_structure.md) | Time (s), mean ± sd, n=3 | 21.84 ± 0.19 | 22.85 ± 0.39 | 32.61 ± 0.92 | 1.05 | 1.43 (+43%)
 [sciml-bench dms_structure](https://github.com/stfc-sciml/sciml-bench/blob/master/sciml_bench/docs/markdown/benchmarks/dms_structure.md) | Accuracy (%), mean ± sd, n=3 | 79.6 ± 0.6 | 79.9 ± 1.0 | 79.3 ± 1.3 | ~1 | ~1
 [sciml-bench em_denoise](https://github.com/stfc-sciml/sciml-bench/blob/master/sciml_bench/docs/markdown/benchmarks/em_denoise.md) | Time (s), mean ± sd, n=3 | 21.80 ± 0.03 | 23.80 ± 3.79 (median 21.70) | 26.21 ± 0.51 | 1.00 | 1.21 (+21%)
-[sciml-bench em_denoise](https://github.com/stfc-sciml/sciml-bench/blob/master/sciml_bench/docs/markdown/benchmarks/em_denoise.md) | MSE, mean ± sd, n=3 | 0.01659 ± 0.00008 | 0.01670 ± 0.00027 | 0.01658 ± 0.00025 | 1.00 | 1.00
+[sciml-bench em_denoise](https://github.com/stfc-sciml/sciml-bench/blob/master/sciml_bench/docs/markdown/benchmarks/em_denoise.md) | MSE, mean ± sd, n=3 | 0.017 ± 0.00008 | 0.017 ± 0.00027 | 0.017 ± 0.00025 | 1.00 | 1.00
 [BCN2000 training](https://github.com/imatge-upc/BCN20000/tree/main) | iterations/s | | | | | |
+
+### Conclusions
+- Compute in the CVM is not any slower than the bare metal host. Once the data is in the GPU memory everything works as usual
+- Data copy from host to device is 10x slower in the CVM. Need to confirm TDX is the only factor affecting it, but sounds plausible.
+- The variance in the sciml benchmarks has been estimated from 3 repeated runs of the benchmark.
+- The two SciML benchmarks move roughly the same amount of data (7.8 GB vs 8.4 GB), but `dms_structure` has a higher number of data copies (8093 vs 226) which could be the reason it performs worse on the CVM.
