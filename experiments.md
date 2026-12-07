@@ -21,16 +21,9 @@ We use a system "Airy" hosted in UCL ARC's "Contender" testbed [@arc-contender].
 
 ## Hardware Setup
 
-## CVM Setup
+## Confidential VM Setup
 
-## Overview
-
-The lifecycle of a QEMU/KVM virtual machine configured with NVIDIA GPU passthrough was managed by three scripts on the host:
-
-- **`launch-gpuAB-vm.sh`** — Launch a TDX (Trusted Domain Extension) protected VM with GPU passthrough
-- **`launch-notdx-gpuB-vm.sh`** — Launch a standard (non-TDX) VM with GPU passthrough
-- **`shutdown-gpuAB-vm.sh`** — Gracefully power down the running VM
-- **`shutdown-gpuB-vm.sh`** — Gracefully power down the running VM
+The lifecycle of a QEMU/KVM virtual machine configured with NVIDIA GPU passthrough was managed by scripts on the host. See `Usage` for details.
 
 ### VM Architecture
 
@@ -63,7 +56,7 @@ Both VMs are built on:
 -bios /usr/share/edk2/ovmf/OVMF.inteltdx.fd
 ```
 
-#### Non-TDX VM (`launch-notdx-gpuAB-vm.sh`)
+#### Non-TDX VM (`launch-notdx-gpuB-vm.sh`)
 
 | Feature | Configuration |
 |---------|---|
@@ -72,7 +65,7 @@ Both VMs are built on:
 | **Machine Type** | `q35` without confidential settings |
 | **Encryption** | None (standard VM) |
 | **Quote Generation** | Not supported |
-| **Status** | ⚠️ GPU passed through but driver fails to initialize |
+| **Status** | ✅ GPU detected and functional (verified with nvidia-smi) |
 
 ```bash
 # Standard VM configuration
@@ -115,7 +108,7 @@ Allows interaction with QEMU monitor for VM control (power down, status checks, 
 ```
 VM console output redirected to log file. Useful for debugging boot issues and driver initialization.
 
-#### Daemonization
+### Daemonization
 ```bash
 -daemonize
 ```
@@ -154,24 +147,14 @@ VM runs in background after launch.
 
 ### Usage
 
-#### Launch TDX VM with GPU
-```bash
-sudo /opt/tdxexpt/admin-scripts/launch-gpuAB-vm.sh
-```
+VMs are manipulated on the host by admin scripts listed above, run with sudo permission.
 
-#### Launch Non-TDX VM with GPU
-```bash
-sudo /opt/tdxexpt/admin-scripts/launch-notdx-gpuB-vm.sh
-```
-
-#### Access VM Console
-```bash
-# View serial console logs
-tail -f /var/log/gpuA-console.log
-
-# Interactive QEMU monitor
-socat - UNIX-CONNECT:/tmp/gpuA-monitor.sock
-```
+- **`launch-gpuAB-vm.sh`** — Launch a TDX (Trusted Domain Extension) protected VM with GPU passthrough
+- **`launch-notdx-gpuB-vm.sh`** — Launch a standard (non-TDX) VM with GPU passthrough
+- **`shutdown-gpuAB-vm.sh`** — Gracefully power down the running VM
+- **`monitor-gpuAB-vm.sh`** — Enter qemu monitor shell
+- **`dump-gpuAB-vm.sh`** — Dump VM memory to file
+- **`status-gpuAB-vm.sh`** — Display VM status
 
 #### Verify GPU in Guest
 ```bash
@@ -196,7 +179,7 @@ Passthrough host CPU features directly to guest. Requires:
 
 The Intel Trustauthority client is an open-source project for attesting TEEs with Intel Trust Authority. It provides an API and a CLI for generating and verifying attestation claims from TDX hardware evidence [@intel-trustauthority-client]. Users must register with the trustauthority service to be able to create API keys.
 
-The CLI client runs on the guest VM, and it needs a way to communicate with the quote generation service running on the host. This is/was discussed in Hardware Setup. The client is configured by writing a JSON file
+The CLI client runs on the guest VM, and it needs to communicate with the quote generation service running on the host. This is/was discussed in Hardware Setup and CVM setup. The client is configured by writing a JSON file
 
 ```json
 {
@@ -206,7 +189,7 @@ The CLI client runs on the guest VM, and it needs a way to communicate with the 
 }
 ```
 
-Once the API keys are generated and the client is configured, it can be used to generate an attestation token with
+Once the API keys are generated and the client is configured, it can be used to generate an attestation token
 ```bash
 trustauthority-cli token -c ~/trustauthority_config.json
 ```
@@ -216,30 +199,9 @@ trustauthority-cli verify -c ~/trustauthority_config.json -t $TOKEN
 ```
 with the attestation token stored in `$TOKEN`.
 
-Alternatively, the token can be decoded and verified with the FRIDGE verification app (https://github.com/alan-turing-institute/FRIDGE-attestation/tree/main/verification_app). The URL of the issuing certificate authority is written into the signature field of the token. The FRIDGE app will read it and verify the token signature and validity window with the certifier.
+Alternatively, the token can be decoded and verified with the [FRIDGE verification app](https://github.com/alan-turing-institute/FRIDGE-attestation/tree/main/verification_app). The URL of the issuing certificate authority is written into the signature field of the token. The FRIDGE app reads it and verifies the token signature and validity window with the certifier. It then compares the verified claims in the token against a user provided rego policy.
 
 The JWT format is widely used and a variety of tools for decoding the token are available, such as https://jwt.io and https://pypi.org/project/jwt/.
-
-### Guest Memory Access from Host
-
-The memory of a non-confidential virtual machine is by default accessible by the host operating system. We have shown that a confidential virtual machine blocks the access by encrypting the guest's memory from the host.
-
-This was done by injecting a marker string into the VMs memory by e.g. declaring a variable in the python interpreter
-```python
-a = 'SECRET_MARKER_STRING'
-```
-On the host, we then connect to the unix monitor socket by
-```bash
-socat - UNIX_CONNECT:/path/to/monitor.sock
-```
-and dump the memory of the VM into a file
-```bash
-dump-guest-memory <dump_filename>
-```
-This results in a binary file we can search through for the marker string e.g.
-```bash
-grep -ao SECRET_MARKER_STRING <dump_filename>
-```
 
 ## GPU Attestation
 
@@ -289,13 +251,34 @@ Once the GPU has passed attestation, it must be set to ready state before runnin
 nvidia-smi conf-compute srs 1 # Set GPU in ready state
 ```
 
+## Guest Memory Access from Host
+
+The memory of a non-confidential virtual machine is by default accessible by the host operating system. We have shown that a confidential virtual machine blocks the access by encrypting the guest's memory from the host.
+
+This can be demonstrated by injecting a marker string into the VMs memory by e.g. declaring a variable in the python interpreter **on the VM**
+```python
+a = 'SECRET_MARKER_STRING'
+```
+**On the host**, we then connect to the unix monitor socket by
+```bash
+socat - UNIX_CONNECT:/path/to/monitor.sock
+```
+and dump the memory of the VM into a file
+```bash
+dump-guest-memory <dump_filename>
+```
+This results in a binary file we can search through for the marker string e.g.
+```bash
+grep -ao SECRET_MARKER_STRING <dump_filename>
+```
+
 ## Example Workloads
 
 ### Notes
-- The non-confidential VM fails to connect to the GPU at the moment so I haven't been able to add results from it.
-- The second GPU in the guest VMs is still offline due to hardware issues
 
-### Benchmark Descriptions
+The guest VMs were meant to be connected to two RTX Pro 6000 GPUs. Due to a hardware fault in one of the GPUs, this had to be reduced to one GPU per VM.
+
+### Workload Descriptions
 
 [**STREAM (NVIDIA)**](https://docs.nvidia.com/nvidia-hpc-benchmarks/index.html) — The NVIDIA STREAM benchmark measures peak memory bandwidth by performing vector operations (copy, scale, add, and triad) on large arrays in GPU memory. This benchmark is compute-light and primarily stresses the GPU's internal memory subsystem, making it useful for evaluating on-device memory performance independent of host-device communication overhead.
 
@@ -329,7 +312,9 @@ Benchmark | Metric | Host (bare metal) | Non-CC VM | TDX guest (CC on) | Non-CC 
 [BCN2000 training](https://github.com/imatge-upc/BCN20000/tree/main) | iterations/s | | | | | |
 
 ### Conclusions
-- Compute in the CVM is not any slower than the bare metal host. Once the data is in the GPU memory everything works as usual
-- Data copy from host to device is 10x slower in the CVM. Need to confirm TDX is the only factor affecting it, but sounds plausible.
-- The variance in the sciml benchmarks has been estimated from 3 repeated runs of the benchmark.
-- The two SciML benchmarks move roughly the same amount of data (7.8 GB vs 8.4 GB), but `dms_structure` has a higher number of data copies (8093 vs 226) which could be the reason it performs worse on the CVM.
+
+- The CC VM doesn’t slow down work on the GPU itself. `STREAM` and the `nvbandwidth` device-local tests are within ~1% across all three systems.
+- Passing the GPU through to a VM costs almost nothing. The non-CC VM matches bare metal on copy-engine transfers and comes within ~1% on `STREAM`. `sciml-bench` benchmarks are ≤5% slower. This isolates the CC overhead: anything the CC VM loses beyond the non-CC VM comes from CC.
+- The CC cost is in host to/from device data transfers. Bandwidth drops from ~55 GB/s to ~7 GB/s, about 8× slower.
+- How much CC costs an application depends on how often it talks to the host. Compared with the non-CC VM, the `dms_structure` benchmark is 43% slower and the `em_denoise` benchmark is 21% slower. Profiles measured with `nsys` show both move ~8 GB to the GPU, but `dms_structure` makes 36× more small synchronous D→H copies (8,093 vs 226). The number of host synchronisations seems to matter more than the volume of data.
+- Model quality is unaffected. Accuracy and MSE are within run-to-run variation in every configuration, as expected, since CC doesn’t change any arithmetic.
