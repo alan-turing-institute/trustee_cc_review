@@ -19,25 +19,16 @@ keywords:
 
 We use a system "Airy" hosted in UCL ARC's "Contender" testbed [@arc-contender].
 The system has a Intel Xeon 6517P Grantie Rapids CPU with full support for both Intel SGX and TDX security extensions.
-It has four NVIDIA RTX PRO 6000 Blackwell Server Edition GPUs, connected via a PCIe bridge.
+It has four Nvidia RTX PRO 6000 Blackwell Server Edition GPUs, connected via a PCIe bridge.
 
 ## Hardware Setup
 
-## Confidential VM Setup
+## Confidential and Non-Confidential Guests
 
-The lifecycle of a QEMU/KVM virtual machine configured with NVIDIA GPU passthrough was managed by scripts on the host.
-The scripts are described in [](#sec-experiments-vm-usage).
-
-### VM Architecture
-
-Both VMs are built on:
-- **QEMU/KVM** hypervisor with KVM acceleration
-- **q35** chipset (Intel platform)
-- **4 vCPUs** and **64GB RAM**
-- **OVMF/UEFI firmware** (Intel BIOS)
-- **Virtio block storage** (ubuntu-gpuA.img image)
-- **Cloud-init** seed image (td-guest-seed.img) for guest initialization
-- **Virtio network** bridging to host (virbr0)
+Configuration for a confidential VM, using Intel TDX, and a non-confidential VM were defined.
+Both VMs were run with [QEMU](https://www.qemu.org/) and the [KVM](https://linux-kvm.org/page/Main_Page) virtualiser.
+Each VM had 4 vCPUs, 64GB RAM and had one of the Nvidia GPUs passed through from the host using [VFIO](https://docs.kernel.org/driver-api/vfio.html) from isolated IOMMU groups.
+This ensures that device drivers on the guest bypass the host kernel and provides direct memory access to an exclusive GPU for each VM.
 
 ### Key Differences: TDX vs Non-TDX
 
@@ -147,27 +138,6 @@ VM runs in background after launch.
 - **Image**: ISO 9660 cloud-init configuration
 - **Purpose**: Guest initialization (hostname, networking, packages, kernel parameters)
 - **Format**: Raw ISO image
-
-(sec-experiments-vm-usage)=
-### Usage
-
-VMs are manipulated on the host by admin scripts listed above, run with sudo permission.
-
-- **`launch-gpuAB-vm.sh`** — Launch a TDX (Trusted Domain Extension) protected VM with GPU passthrough
-- **`launch-notdx-gpuB-vm.sh`** — Launch a standard (non-TDX) VM with GPU passthrough
-- **`shutdown-gpuAB-vm.sh`** — Gracefully power down the running VM
-- **`monitor-gpuAB-vm.sh`** — Enter qemu monitor shell
-- **`dump-gpuAB-vm.sh`** — Dump VM memory to file
-- **`status-gpuAB-vm.sh`** — Display VM status
-
-#### Verify GPU in Guest
-```bash
-# Inside guest VM
-nvidia-smi          # List GPU devices
-nvidia-smi conf-compute -q # List confidential features
-lspci | grep NVIDIA # Verify PCIe detection
-dmesg | grep nvidia # Check driver initialization
-```
 
 ### CPU Specification
 
