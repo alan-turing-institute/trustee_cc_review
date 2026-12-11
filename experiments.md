@@ -30,42 +30,38 @@ Both VMs were run with [QEMU](https://www.qemu.org/) and the [KVM](https://linux
 Each VM had 4 vCPUs, 64GB RAM and had one of the Nvidia GPUs passed through from the host using [VFIO](https://docs.kernel.org/driver-api/vfio.html) from isolated IOMMU groups.
 This ensures that device drivers on the guest bypass the host kernel and provides direct memory access to an exclusive GPU for each VM.
 
-### Key Differences: TDX vs Non-TDX
+### VM Comparison
 
-#### TDX VM (`launch-gpuAB-vm.sh`)
+| feature                 | confidential                                                                                               | non-confidential             |
+| ---                     | ---                                                                                                        | ---                          |
+| firmware                | Intel TDX OVMF                                                                                             | OVMF firmware with variables |
+| virtual chipset         | [Q35](https://wiki.qemu.org/Features/Q35) with `confidential-guest-support=tdx` and `kernel_irqchip=split` | Q35                          |
+| quote generation socket | Intel TDX Quote Generation Service socket                                                                  | None                         |
 
-| Feature | Configuration |
-|---------|---|
-| **Firmware** | Intel TDX BIOS (`OVMF.inteltdx.fd`) |
-| **Memory Backend** | TDX-aware memory backend (`memory-backend-ram`) |
-| **Machine Type** | `q35` with `confidential-guest-support=tdx` |
-| **Encryption** | Full guest memory encryption via TDX |
-| **Quote Generation** | Intel TDX Quote Generation Service socket support |
-| **Status** | ✅ GPU detected and functional (verified with nvidia-smi) |
+The differences in QEMU commands are,
 
-```bash
-# TDX-specific options
--object '{"qom-type":"tdx-guest","id":"tdx",...}'
--machine q35,kernel_irqchip=split,confidential-guest-support=tdx,memory-backend=mem0
--bios /usr/share/edk2/ovmf/OVMF.inteltdx.fd
+::::{tab-set}
+:::{tab-item} Confidential
+```console
+$ qemu-system-x86-64
+…
+  -object '{"qom-type":"tdx-guest","id":"tdx","quote-generation-socket":{"type": "unix", "path":"/var/run/tdx-qgs/qgs.socket"}}'
+  -machine q35,kernel_irqchip=split,confidential-guest-support=tdx
+  -bios /usr/share/edk2/ovmf/OVMF.inteltdx.fd
+…
 ```
-
-#### Non-TDX VM (`launch-notdx-gpuB-vm.sh`)
-
-| Feature | Configuration |
-|---------|---|
-| **Firmware** | Standard OVMF firmware (CODE + VARS via pflash) |
-| **Memory Backend** | Standard RAM backend (`memory-backend-ram`) |
-| **Machine Type** | `q35` without confidential settings |
-| **Encryption** | None (standard VM) |
-| **Quote Generation** | Not supported |
-| **Status** | ✅ GPU detected and functional (verified with nvidia-smi) |
-
-```bash
-# Standard VM configuration
--drive if=pflash,format=raw,readonly=on,file=/usr/share/edk2/ovmf/OVMF_CODE.fd
--drive if=pflash,format=raw,file=/usr/share/edk2/ovmf/OVMF_VARS.fd
+:::
+:::{tab-item} Non-Confidential
+```console
+$ qemu-system-x86-64
+…
+  -machine q35
+  -drive if=pflash,format=raw,file= /usr/share/edk2/ovmf/OVMF_CODE.fd
+  -drive if=pflash,format=raw,file=/usr/share/edk2/ovmf/OVMF_VARS.fd
+…
 ```
+:::
+::::
 
 ### GPU Passthrough Configuration
 
