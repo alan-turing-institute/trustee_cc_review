@@ -305,11 +305,14 @@ Benchmark | Metric | Host (bare metal) | Non-CC VM | TDX guest (CC on) | Non-CC 
 [nvbandwidth](https://github.com/NVIDIA/nvbandwidth) | Device-local copy, TMA (GB/s) | 731.9 | 732.7 | 731.6 | 1.00 | 1.00
 [nvbandwidth](https://github.com/NVIDIA/nvbandwidth) | Device-local read-only, SM (GB/s) | 1,539.8 | 1,539.8 | 1,540.9 | 1.00 | 1.00
 [nvbandwidth](https://github.com/NVIDIA/nvbandwidth) | Device-local write-only, SM (GB/s) | 1,477.7 | 1,484.4 | 1,435.0 | 1.00 | 0.97
-[sciml-bench dms_structure](https://github.com/stfc-sciml/sciml-bench/blob/master/sciml_bench/docs/markdown/benchmarks/dms_structure.md) | Time (s), mean ± sd, n=3 | 21.84 ± 0.19 | 22.85 ± 0.39 | 32.61 ± 0.92 | 1.05 | 1.43 (+43%)
+[sciml-bench dms_structure](https://github.com/stfc-sciml/sciml-bench/blob/master/sciml_bench/docs/markdown/benchmarks/dms_structure.md) | Time (s), mean ± sd, n=3 | 21.84 ± 0.19 | 22.85 ± 0.39 | 32.61 ± 0.92 | 1.05 | 1.43
 [sciml-bench dms_structure](https://github.com/stfc-sciml/sciml-bench/blob/master/sciml_bench/docs/markdown/benchmarks/dms_structure.md) | Accuracy (%), mean ± sd, n=3 | 79.6 ± 0.6 | 79.9 ± 1.0 | 79.3 ± 1.3 | ~1 | ~1
-[sciml-bench em_denoise](https://github.com/stfc-sciml/sciml-bench/blob/master/sciml_bench/docs/markdown/benchmarks/em_denoise.md) | Time (s), mean ± sd, n=3 | 21.80 ± 0.03 | 23.80 ± 3.79 (median 21.70) | 26.21 ± 0.51 | 1.00 | 1.21 (+21%)
+[sciml-bench em_denoise](https://github.com/stfc-sciml/sciml-bench/blob/master/sciml_bench/docs/markdown/benchmarks/em_denoise.md) | Time (s), mean ± sd, n=3 | 21.80 ± 0.03 | 23.80 ± 3.79 (median 21.70) | 26.21 ± 0.51 | 1.00 | 1.21
 [sciml-bench em_denoise](https://github.com/stfc-sciml/sciml-bench/blob/master/sciml_bench/docs/markdown/benchmarks/em_denoise.md) | MSE, mean ± sd, n=3 | 0.017 ± 0.00008 | 0.017 ± 0.00027 | 0.017 ± 0.00025 | 1.00 | 1.00
-[BCN2000 training](https://github.com/imatge-upc/BCN20000/tree/main) | iterations/s | | | | | |
+[BCN20000 training](https://github.com/imatge-upc/BCN20000/tree/main) | Step time (ms), n=5 | | 166.72 ± 13.86 | 104.55 ± 5.98 | | 1.59 |
+[BCN20000 training](https://github.com/imatge-upc/BCN20000/tree/main) | Gpu compute (ms), n=5 | | 80.46 ± 6.15 | 55.30 ± 2.02 | | 1.45  |
+[BCN20000 training](https://github.com/imatge-upc/BCN20000/tree/main) | Data data loading(ms), n=5 | | 85.78 ± 7.71 | 48.71 ± 3.89 | | 1.76 |
+[BCN20000 training](https://github.com/imatge-upc/BCN20000/tree/main) | Samples per sec, n=5 | | 386.13 ± 34.06| 613.79 ± 35.57 | | 0.63 |
 
 ### Conclusions
 
