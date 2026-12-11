@@ -8,11 +8,16 @@ authors:
   - name: James Legg
 license: CC-BY-4.0
 keywords:
-    - confidential computing
-    - trusted execution environments
-    - high performance computing
-    - cloud computing
-    - trusted research
+  - confidential computing
+  - trusted execution environments
+  - high performance computing
+  - cloud computing
+  - trusted research
+abbreviations:
+  CE: Compute Engines
+  SM: Synchronous Memory
+  H→D: Host-to-Device
+  D→H: Device-to-Host
 ---
 
 ## System Overview
@@ -29,6 +34,11 @@ Configuration for a confidential VM, using Intel TDX, and a non-confidential VM 
 Both VMs were run with [QEMU](https://www.qemu.org/) and the [KVM](https://linux-kvm.org/page/Main_Page) virtualiser.
 Each VM had 4 vCPUs, 64GB RAM and had one of the Nvidia GPUs passed through from the host using [VFIO](https://docs.kernel.org/driver-api/vfio.html) from isolated IOMMU groups.
 This ensures that device drivers on the guest bypass the host kernel and provides direct memory access to an exclusive GPU for each VM.
+
+:::{note}
+The guest VMs were meant to be connected to two RTX Pro 6000 GPUs.
+Due to a hardware fault in one of the GPUs, this had to be reduced to one GPU per VM.
+:::
 
 ### VM Comparison
 
@@ -62,6 +72,93 @@ $ qemu-system-x86-64
 ```
 :::
 ::::
+
+## Experiments
+
+### Guest Memory Access from Host
+
+The memory of a non-confidential virtual machine is by default accessible by the host operating system. We have shown that a confidential virtual machine blocks the access by encrypting the guest's memory from the host.
+
+This can be demonstrated by injecting a marker string into the VMs memory by e.g. declaring a variable in the python interpreter **on the VM**
+```python
+a = 'SECRET_MARKER_STRING'
+```
+**On the host**, we then connect to the unix monitor socket by
+```console
+$ socat - UNIX_CONNECT:/path/to/monitor.sock
+```
+and dump the memory of the VM into a file
+```console
+$ dump-guest-memory <dump_filename>
+```
+This results in a binary file we can search through for the marker string e.g.
+```console
+$ grep -ao SECRET_MARKER_STRING <dump_filename>
+```
+
+### Performance Benchmarking
+
+
+#### Workload Descriptions
+
+:::{card} STREAM (Nvidia)
+:link: https://docs.nvidia.com/nvidia-hpc-benchmarks/index.html
+The Nvidia STREAM benchmark measures peak memory bandwidth by performing vector operations (copy, scale, add, and triad) on large arrays in GPU memory.
+This benchmark is compute-light and primarily stresses the GPU's internal memory subsystem, making it useful for evaluating on-device memory performance independent of host-device communication overhead.
+:::
+
+:::{card} nvbandwidth
+:link: https://github.com/NVIDIA/nvbandwidth
+Nvidia's nvbandwidth tool comprehensively measures GPU memory bandwidth and latency across multiple transfer paths: H→D, D→H, and device-local transfers.
+It supports different access patterns through CE and SM transfers, providing detailed profiling of PCIe and internal GPU bandwidth characteristics.
+:::
+
+:::{card} sciml-bench dms_structure
+:link: https://github.com/stfc-sciml/sciml-bench/blob/master/sciml_bench/docs/markdown/benchmarks/dms_structure.md
+The dms_structure benchmark automates analysis of X-ray diffuse multiple scattering patterns to classify material phases in condensed matter physics.
+It performs binary and multi-phase image classification using PyTorch with batch size 32 and 30 epochs, stressing the GPU with frequent data movement (8093 copies of 7.8 GB total).
+:::
+
+:::{card} sciml-bench em_denoise
+:link: https://github.com/stfc-sciml/sciml-bench/blob/master/sciml_bench/docs/markdown/benchmarks/em_denoise.md
+The em_denoise benchmark improves signal-to-noise ratios in electron microscopy images using seven baseline denoising neural network models (U-Net, FFD-Net, _etc._).
+Designed to enable low-dose experiments and improved time resolution in materials science, it uses PyTorch with batch size 128 and 2 epochs, with less frequent data movement (226 copies) despite larger total volume (8.4 GB).
+:::
+
+:::{card} BCN2000 training
+:liink: https://github.com/imatge-upc/BCN20000/tree/main
+The BCN20000 benchmark trains deep learning models (ResNet, EfficientNet) for dermoscopic skin lesion classification on a medical imaging dataset.
+This represents medical image analysis workloads with standard supervised learning training loops, measuring GPU throughput in iterations per second.
+:::
+
+### Benchmark Results
+
+Benchmark | Metric | Host (bare metal) | Non-CC VM | TDX guest (CC on) | Non-CC VM / host | CC / non-CC VM
+-- | -- | -- | -- | -- | -- | --
+[STREAM (Nvidia)](https://docs.nvidia.com/nvidia-hpc-benchmarks/index.html) | Copy (GB/s) | 1,477.1 | 1,469.2 | 1,468.6 | 0.99 | 1.00
+[STREAM (Nvidia)](https://docs.nvidia.com/nvidia-hpc-benchmarks/index.html) | Scale (GB/s) | 1,477.3 | 1,468.7 | 1,469.8 | 0.99 | 1.00
+[STREAM (Nvidia)](https://docs.nvidia.com/nvidia-hpc-benchmarks/index.html) | Add (GB/s) | 1,500.6 | 1,490.4 | 1,489.8 | 0.99 | 1.00
+[STREAM (Nvidia)](https://docs.nvidia.com/nvidia-hpc-benchmarks/index.html) | Triad (GB/s) | 1,501.3 | 1,482.6 | 1,489.3 | 0.99 | 1.00
+[nvbandwidth](https://github.com/NVIDIA/nvbandwidth) | H→D memcpy, CE (GB/s) | 54.7 | 54.7 | 6.61 | 1.00 | 0.121
+[nvbandwidth](https://github.com/NVIDIA/nvbandwidth) | D→H memcpy, CE (GB/s) | 56.5 | 56.5 | 7.28 | 1.00 | 0.129
+[nvbandwidth](https://github.com/NVIDIA/nvbandwidth) | Device-local copy, CE (GB/s) | 730.0 | 730.3 | 728.9 | 1.00 | 1.00
+[nvbandwidth](https://github.com/NVIDIA/nvbandwidth) | Device-local copy, SM (GB/s) | 720.9 | 719.7 | 718.0 | 1.00 | 1.00
+[nvbandwidth](https://github.com/NVIDIA/nvbandwidth) | Device-local copy, TMA (GB/s) | 731.9 | 732.7 | 731.6 | 1.00 | 1.00
+[nvbandwidth](https://github.com/NVIDIA/nvbandwidth) | Device-local read-only, SM (GB/s) | 1,539.8 | 1,539.8 | 1,540.9 | 1.00 | 1.00
+[nvbandwidth](https://github.com/NVIDIA/nvbandwidth) | Device-local write-only, SM (GB/s) | 1,477.7 | 1,484.4 | 1,435.0 | 1.00 | 0.97
+[sciml-bench dms_structure](https://github.com/stfc-sciml/sciml-bench/blob/master/sciml_bench/docs/markdown/benchmarks/dms_structure.md) | Time (s), mean ± sd, n=3 | 21.84 ± 0.19 | 22.85 ± 0.39 | 32.61 ± 0.92 | 1.05 | 1.43 (+43%)
+[sciml-bench dms_structure](https://github.com/stfc-sciml/sciml-bench/blob/master/sciml_bench/docs/markdown/benchmarks/dms_structure.md) | Accuracy (%), mean ± sd, n=3 | 79.6 ± 0.6 | 79.9 ± 1.0 | 79.3 ± 1.3 | ~1 | ~1
+[sciml-bench em_denoise](https://github.com/stfc-sciml/sciml-bench/blob/master/sciml_bench/docs/markdown/benchmarks/em_denoise.md) | Time (s), mean ± sd, n=3 | 21.80 ± 0.03 | 23.80 ± 3.79 (median 21.70) | 26.21 ± 0.51 | 1.00 | 1.21 (+21%)
+[sciml-bench em_denoise](https://github.com/stfc-sciml/sciml-bench/blob/master/sciml_bench/docs/markdown/benchmarks/em_denoise.md) | MSE, mean ± sd, n=3 | 0.017 ± 0.00008 | 0.017 ± 0.00027 | 0.017 ± 0.00025 | 1.00 | 1.00
+[BCN2000 training](https://github.com/imatge-upc/BCN20000/tree/main) | iterations/s | | | | | |
+
+### Conclusions
+
+- The CC VM doesn’t slow down work on the GPU itself. `STREAM` and the `nvbandwidth` device-local tests are within ~1% across all three systems.
+- Passing the GPU through to a VM costs almost nothing. The non-CC VM matches bare metal on copy-engine transfers and comes within ~1% on `STREAM`. `sciml-bench` benchmarks are ≤5% slower. This isolates the CC overhead: anything the CC VM loses beyond the non-CC VM comes from CC.
+- The CC cost is in host to/from device data transfers. Bandwidth drops from ~55 GB/s to ~7 GB/s, about 8× slower.
+- How much CC costs an application depends on how often it talks to the host. Compared with the non-CC VM, the `dms_structure` benchmark is 43% slower and the `em_denoise` benchmark is 21% slower. Profiles measured with `nsys` show both move ~8 GB to the GPU, but `dms_structure` makes 36× more small synchronous D→H copies (8,093 vs 226). The number of host synchronisations seems to matter more than the volume of data.
+- Model quality is unaffected. Accuracy and MSE are within run-to-run variation in every configuration, as expected, since CC doesn’t change any arithmetic.
 
 ## CPU Attestation
 
@@ -138,71 +235,3 @@ Once the GPU has passed attestation, it must be set to ready state before runnin
 ```bash
 nvidia-smi conf-compute srs 1 # Set GPU in ready state
 ```
-
-## Guest Memory Access from Host
-
-The memory of a non-confidential virtual machine is by default accessible by the host operating system. We have shown that a confidential virtual machine blocks the access by encrypting the guest's memory from the host.
-
-This can be demonstrated by injecting a marker string into the VMs memory by e.g. declaring a variable in the python interpreter **on the VM**
-```python
-a = 'SECRET_MARKER_STRING'
-```
-**On the host**, we then connect to the unix monitor socket by
-```bash
-socat - UNIX_CONNECT:/path/to/monitor.sock
-```
-and dump the memory of the VM into a file
-```bash
-dump-guest-memory <dump_filename>
-```
-This results in a binary file we can search through for the marker string e.g.
-```bash
-grep -ao SECRET_MARKER_STRING <dump_filename>
-```
-
-## Example Workloads
-
-### Notes
-
-The guest VMs were meant to be connected to two RTX Pro 6000 GPUs. Due to a hardware fault in one of the GPUs, this had to be reduced to one GPU per VM.
-
-### Workload Descriptions
-
-[**STREAM (NVIDIA)**](https://docs.nvidia.com/nvidia-hpc-benchmarks/index.html) — The NVIDIA STREAM benchmark measures peak memory bandwidth by performing vector operations (copy, scale, add, and triad) on large arrays in GPU memory. This benchmark is compute-light and primarily stresses the GPU's internal memory subsystem, making it useful for evaluating on-device memory performance independent of host-device communication overhead.
-
-[**nvbandwidth**](https://github.com/NVIDIA/nvbandwidth) — NVIDIA's nvbandwidth tool comprehensively measures GPU memory bandwidth and latency across multiple transfer paths: host-to-device (H→D), device-to-host (D→H), and device-local transfers. It supports different access patterns through compute engines (CE) and synchronous memory (SM) transfers, providing detailed profiling of PCIe and internal GPU bandwidth characteristics.
-
-[**sciml-bench dms_structure**](https://github.com/stfc-sciml/sciml-bench/blob/master/sciml_bench/docs/markdown/benchmarks/dms_structure.md) — The dms_structure benchmark automates analysis of X-ray diffuse multiple scattering (DMS) patterns to classify material phases in condensed matter physics. It performs binary and multi-phase image classification using PyTorch with batch size 32 and 30 epochs, stressing the GPU with frequent data movement (8093 copies of 7.8 GB total).
-
-[**sciml-bench em_denoise**](https://github.com/stfc-sciml/sciml-bench/blob/master/sciml_bench/docs/markdown/benchmarks/em_denoise.md) — The em_denoise benchmark improves signal-to-noise ratios in electron microscopy images using seven baseline denoising neural network models (U-Net, FFD-Net, etc.). Designed to enable low-dose experiments and improved time resolution in materials science, it uses PyTorch with batch size 128 and 2 epochs, with less frequent data movement (226 copies) despite larger total volume (8.4 GB).
-
-[**BCN2000 training**](https://github.com/imatge-upc/BCN20000/tree/main) — The BCN20000 benchmark trains deep learning models (ResNet, EfficientNet) for dermoscopic skin lesion classification on a medical imaging dataset. This represents medical image analysis workloads with standard supervised learning training loops, measuring GPU throughput in iterations per second.
-
-### Benchmark Results
-
-Benchmark | Metric | Host (bare metal) | Non-CC VM | TDX guest (CC on) | Non-CC VM / host | CC / non-CC VM
--- | -- | -- | -- | -- | -- | --
-[STREAM (NVIDIA)](https://docs.nvidia.com/nvidia-hpc-benchmarks/index.html) | Copy (GB/s) | 1,477.1 | 1,469.2 | 1,468.6 | 0.99 | 1.00
-[STREAM (NVIDIA)](https://docs.nvidia.com/nvidia-hpc-benchmarks/index.html) | Scale (GB/s) | 1,477.3 | 1,468.7 | 1,469.8 | 0.99 | 1.00
-[STREAM (NVIDIA)](https://docs.nvidia.com/nvidia-hpc-benchmarks/index.html) | Add (GB/s) | 1,500.6 | 1,490.4 | 1,489.8 | 0.99 | 1.00
-[STREAM (NVIDIA)](https://docs.nvidia.com/nvidia-hpc-benchmarks/index.html) | Triad (GB/s) | 1,501.3 | 1,482.6 | 1,489.3 | 0.99 | 1.00
-[nvbandwidth](https://github.com/NVIDIA/nvbandwidth) | H→D memcpy, CE (GB/s) | 54.7 | 54.7 | 6.61 | 1.00 | 0.121
-[nvbandwidth](https://github.com/NVIDIA/nvbandwidth) | D→H memcpy, CE (GB/s) | 56.5 | 56.5 | 7.28 | 1.00 | 0.129
-[nvbandwidth](https://github.com/NVIDIA/nvbandwidth) | Device-local copy, CE (GB/s) | 730.0 | 730.3 | 728.9 | 1.00 | 1.00
-[nvbandwidth](https://github.com/NVIDIA/nvbandwidth) | Device-local copy, SM (GB/s) | 720.9 | 719.7 | 718.0 | 1.00 | 1.00
-[nvbandwidth](https://github.com/NVIDIA/nvbandwidth) | Device-local copy, TMA (GB/s) | 731.9 | 732.7 | 731.6 | 1.00 | 1.00
-[nvbandwidth](https://github.com/NVIDIA/nvbandwidth) | Device-local read-only, SM (GB/s) | 1,539.8 | 1,539.8 | 1,540.9 | 1.00 | 1.00
-[nvbandwidth](https://github.com/NVIDIA/nvbandwidth) | Device-local write-only, SM (GB/s) | 1,477.7 | 1,484.4 | 1,435.0 | 1.00 | 0.97
-[sciml-bench dms_structure](https://github.com/stfc-sciml/sciml-bench/blob/master/sciml_bench/docs/markdown/benchmarks/dms_structure.md) | Time (s), mean ± sd, n=3 | 21.84 ± 0.19 | 22.85 ± 0.39 | 32.61 ± 0.92 | 1.05 | 1.43 (+43%)
-[sciml-bench dms_structure](https://github.com/stfc-sciml/sciml-bench/blob/master/sciml_bench/docs/markdown/benchmarks/dms_structure.md) | Accuracy (%), mean ± sd, n=3 | 79.6 ± 0.6 | 79.9 ± 1.0 | 79.3 ± 1.3 | ~1 | ~1
-[sciml-bench em_denoise](https://github.com/stfc-sciml/sciml-bench/blob/master/sciml_bench/docs/markdown/benchmarks/em_denoise.md) | Time (s), mean ± sd, n=3 | 21.80 ± 0.03 | 23.80 ± 3.79 (median 21.70) | 26.21 ± 0.51 | 1.00 | 1.21 (+21%)
-[sciml-bench em_denoise](https://github.com/stfc-sciml/sciml-bench/blob/master/sciml_bench/docs/markdown/benchmarks/em_denoise.md) | MSE, mean ± sd, n=3 | 0.017 ± 0.00008 | 0.017 ± 0.00027 | 0.017 ± 0.00025 | 1.00 | 1.00
-[BCN2000 training](https://github.com/imatge-upc/BCN20000/tree/main) | iterations/s | | | | | |
-
-### Conclusions
-
-- The CC VM doesn’t slow down work on the GPU itself. `STREAM` and the `nvbandwidth` device-local tests are within ~1% across all three systems.
-- Passing the GPU through to a VM costs almost nothing. The non-CC VM matches bare metal on copy-engine transfers and comes within ~1% on `STREAM`. `sciml-bench` benchmarks are ≤5% slower. This isolates the CC overhead: anything the CC VM loses beyond the non-CC VM comes from CC.
-- The CC cost is in host to/from device data transfers. Bandwidth drops from ~55 GB/s to ~7 GB/s, about 8× slower.
-- How much CC costs an application depends on how often it talks to the host. Compared with the non-CC VM, the `dms_structure` benchmark is 43% slower and the `em_denoise` benchmark is 21% slower. Profiles measured with `nsys` show both move ~8 GB to the GPU, but `dms_structure` makes 36× more small synchronous D→H copies (8,093 vs 226). The number of host synchronisations seems to matter more than the volume of data.
-- Model quality is unaffected. Accuracy and MSE are within run-to-run variation in every configuration, as expected, since CC doesn’t change any arithmetic.
