@@ -17,13 +17,16 @@ keywords:
 
 ## System Overview
 
-We use a system "Airy" hosted in UCL ARC's "Contender" testbed [@arc-contender]. The system has a Intel Xeon 6517P Grantie Rapids CPU with full support for both Intel SGX and TDX security extensions. It has four NVIDIA RTX PRO 6000 Blackwell Server Edition GPUs, connected via a PCIe bridge.
+We use a system "Airy" hosted in UCL ARC's "Contender" testbed [@arc-contender].
+The system has a Intel Xeon 6517P Grantie Rapids CPU with full support for both Intel SGX and TDX security extensions.
+It has four NVIDIA RTX PRO 6000 Blackwell Server Edition GPUs, connected via a PCIe bridge.
 
 ## Hardware Setup
 
 ## Confidential VM Setup
 
-The lifecycle of a QEMU/KVM virtual machine configured with NVIDIA GPU passthrough was managed by scripts on the host. See `Usage` for details.
+The lifecycle of a QEMU/KVM virtual machine configured with NVIDIA GPU passthrough was managed by scripts on the host.
+The scripts are described in [](#sec-experiments-vm-usage).
 
 ### VM Architecture
 
@@ -145,6 +148,7 @@ VM runs in background after launch.
 - **Purpose**: Guest initialization (hostname, networking, packages, kernel parameters)
 - **Format**: Raw ISO image
 
+(sec-experiments-vm-usage)=
 ### Usage
 
 VMs are manipulated on the host by admin scripts listed above, run with sudo permission.
