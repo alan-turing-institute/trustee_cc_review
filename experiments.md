@@ -18,6 +18,7 @@ abbreviations:
   SM: Synchronous Memory
   H→D: Host-to-Device
   D→H: Device-to-Host
+  NRAS: Nvidia Remote Attestation Service
 ---
 
 ## System Overview
@@ -343,10 +344,175 @@ For example, we can confirm in [the example report](#code-tdx-attestation-report
 The report claims can be taken and appraised against a {term}`relying party's <relying party>` attestation policy.
 For the purpose of this experiment we will say the appraisal was successful, and the CVM is now trusted.
 
+#### GPU Attestation and Integration
+
+With the CPU trusted, it is now possible to check whether the GPU is ready for confidential computing.
+Initially, the GPU is not able to accept work from the guest and only an admin on the guest can enable it.
+
+The [Nvidia SMI tool](https://developer.nvidia.com/system-management-interface) can be used to check and configure the GPUs CC capabilities,
+
 ```console
-$ trustauthority-cli verify --config ./trustauthority_config.json --token $(cat token.jwt)
-Token is valid and issued by Intel Trust Authority hosted at  https://portal.eu.trustauthority.intel.com
-```
+$ nvidia-smi conf-compute --get-cpu-caps
+CPU CC capabilities: INTEL TDX
+$ nvidia-smi conf-compute --get-gpu-caps
+GPU CC capabilities: CC Capable
 ```
 
+After confirming that the hardware is CC capable, we check that CC is enabled on the GPU and the debug environment is not being used,
+
+```console
+$ nvidia-smi conf-compute --get-cc-feature
+CC status: ON
+$ nvidia-smi conf-compute --get-environment
+CC Environment: PRODUCTION
 ```
+
+The memory reserved for confidential and non-confidential tasks can also be checked,
+
+```console
+$ nvidia-smi conf-compute --get-mem-size-info
+GPU 0: NVIDIA RTX PRO 6000 Blackwell Server Edition (UUID: GPU-fffa5243-9ddf-db6b-e360-f9021bfbade8)
+Protected memory size:   99556800 KiB
+Unprotected memory size: 0 KiB
+```
+
+The Trust Authority CLI can also be used to request an attestation report for the Nvidia GPU, using the `--nvgpu` flag,
+
+```console
+# trustauthority-cli token -c ./trustauthority_config.json  --nvgpu > token_nvgpu.jwt
+```
+
+::::{dropdown} Example GPU token
+(code-nvgpu-attestation-report)=
+:::{code} json
+{
+  "appraisal": {
+    "method": "default",
+    "ver": 2
+  },
+  "eat_profile": "https://portal.eu.trustauthority.intel.com/eat_profile.html",
+  "intuse": "generic",
+  "nvgpu": {
+    "attester_type": "NVGPU",
+    "claim_details": {
+      "GPU-0": {
+        "dbgstat": "disabled",
+        "eat_nonce": "848895d41b575fba32b4bad18a7373d8c6a9917b9434eb6b1987db62d9254fcc",
+        "hwmodel": "GB20X",
+        "iss": "LOCAL_GPU_VERIFIER",
+        "l4_serial_number": "41CB51EE2FBF62ABAE",
+        "measres": "success",
+        "oemid": "5703",
+        "secboot": true,
+        "ueid": "365541325008625676674505745672393424310564038744",
+        "x-nvidia-attestation-warning": null,
+        "x-nvidia-gpu-arch-check": true,
+        "x-nvidia-gpu-attestation-report-cert-chain": {
+          "x-nvidia-cert-expiration-date": "9999-12-31T23:59:59Z",
+          "x-nvidia-cert-ocsp-nonce-matches": true,
+          "x-nvidia-cert-ocsp-response-valid": true,
+          "x-nvidia-cert-ocsp-status": "good",
+          "x-nvidia-cert-revocation-reason": null,
+          "x-nvidia-cert-status": "valid"
+        },
+        "x-nvidia-gpu-attestation-report-cert-chain-fwid-match": true,
+        "x-nvidia-gpu-attestation-report-nonce-match": true,
+        "x-nvidia-gpu-attestation-report-parsed": true,
+        "x-nvidia-gpu-attestation-report-signature-verified": true,
+        "x-nvidia-gpu-driver-rim-cert-chain": {
+          "x-nvidia-cert-expiration-date": "2028-09-03T21:06:57Z",
+          "x-nvidia-cert-ocsp-nonce-matches": true,
+          "x-nvidia-cert-ocsp-response-valid": true,
+          "x-nvidia-cert-ocsp-status": "good",
+          "x-nvidia-cert-revocation-reason": null,
+          "x-nvidia-cert-status": "valid"
+        },
+        "x-nvidia-gpu-driver-rim-fetched": true,
+        "x-nvidia-gpu-driver-rim-measurements-available": true,
+        "x-nvidia-gpu-driver-rim-schema-validated": true,
+        "x-nvidia-gpu-driver-rim-signature-verified": true,
+        "x-nvidia-gpu-driver-rim-version-match": true,
+        "x-nvidia-gpu-driver-version": "615.71.09",
+        "x-nvidia-gpu-vbios-index-no-conflict": true,
+        "x-nvidia-gpu-vbios-rim-cert-chain": {
+          "x-nvidia-cert-expiration-date": "2027-08-26T10:19:38Z",
+          "x-nvidia-cert-ocsp-nonce-matches": true,
+          "x-nvidia-cert-ocsp-response-valid": true,
+          "x-nvidia-cert-ocsp-status": "good",
+          "x-nvidia-cert-revocation-reason": null,
+          "x-nvidia-cert-status": "valid"
+        },
+        "x-nvidia-gpu-vbios-rim-fetched": true,
+        "x-nvidia-gpu-vbios-rim-measurements-available": true,
+        "x-nvidia-gpu-vbios-rim-schema-validated": true,
+        "x-nvidia-gpu-vbios-rim-signature-verified": true,
+        "x-nvidia-gpu-vbios-rim-version-match": true,
+        "x-nvidia-gpu-vbios-version": "98.02.8D.00.01"
+      }
+    },
+    "eat_nonce": "848895d41b575fba32b4bad18a7373d8c6a9917b9434eb6b1987db62d9254fcc",
+    "iss": "LOCAL_GPU_VERIFIER",
+    "sub": "NVIDIA-PLATFORM-ATTESTATION",
+    "verifier_nonce": {
+      "iat": "MjAyNi0xMi0xNCAxMToyMzowMSArMDAwMCBVVEM=",
+      "signature": "dh+4Hxi+ZTn4o2yk4IMhG3XyLNOMv56spw74B9cyKN74etq05Hm4BYxIP874BUH56Zw0WkZXscHx4Em/Yd9GcwnyyH71icrcH1OR8uJXTlrLaiQsMY1yQ4XxAFlvE2CZ5KwonJxHzLM3zypFSYHMHvO73L99Ze+4XXqQRMHSXBYhaZZ1pA/tB90p80MchIurK9Jk5QRU9oix4bXOubACZ3kY6TrVmLo1ZgUGlrOCuftOAcLBcHLZzTLMjZIRLx0x17wLHru3Mr/xxP86a/3TCoq4KKP4vUBNzbm3P2TkG8j5GAsh+JvmZiFeUP3Dw/9O7XojIK/GaNTZ/ZRD9PcZ2v17bpezI5DqXkeMOPIlm6u/m0ny6dZvvEtllLaTQuzInYCl+5XjrA5tTURp9jiRP+TjAj2Bzmso7AKfF8eyAHvDgaRcYbLYzgoFpfehEb3KjHvnec+kcY1lepg+TNXBKU84eCM99N5bQ6AnCg2e4bUlUtUNfJTL4rDmTO68/siS",
+      "val": "VzJqNU9pdC9JdXZ1ajBmcjlZTVQ4bi80WDlMSHFVZm5pSWF6TkZLY24yNDZmZ2tjTUl4QjM0YjN1VGxyM1BScE54S05qNzIvT1ZZeE92UFVYY3BpN2c9PQ=="
+    },
+    "x-nvidia-overall-att-result": true,
+    "x-nvidia-ver": "3.0"
+  },
+  "ver": "2.0.0",
+  "verifier_instance_ids": [
+    "f9c3771b-02b1-43ce-a4ce-f836dc2ff388",
+    "f45f21a5-b32c-40ad-ac99-18485b0327e2",
+    "e5aa11ee-ade5-4da2-8f80-434d2407992e",
+    "b4e01a8f-93f8-4b49-aadb-6109bb677c31"
+  ],
+  "exp": 1797247681,
+  "jti": "34e4f0c3-256e-426b-800f-95c1f24f9e58",
+  "iat": 1797247381,
+  "iss": "https://portal.eu.trustauthority.intel.com",
+  "nbf": 1797247381
+}
+:::
+
+:::{note}
+[Local verifier](https://docs.trustauthority.intel.com/main/articles/articles/ita/concept-gpu-attestation.html#local-nvidia-gpu-verifier)
+Replaces a realtime call to the [NRAS](https://docs.nvidia.com/attestation/cloud-services/latest/nras/nras_introduction.html) with a verifier deployed locally at Intel Trust Authority.
+This verifier still relies on NRAS as an {term}`Endorser`.
+NRAS can be used directly to verify evidence by supplying an NRAS API key in the Trust Authority CLI configuration.
+:::
+::::
+
+This report can be verified,
+
+```console
+turmadge@td-guest:~$ trustauthority-cli verify --config ./trustauthority_config.json --token $(cat token_nvgpu.jwt)
+Token is valid and issued by Intel Trust Authority hosted at  https://portal.eu.trustauthority.intel.com
+```
+
+Again, we take that this attestation report passes appraisal against the {term}`relying party's <relying party>` attestation policy.
+
+After successful attestation, the GPU can be set to ready, so it can accept work from the guest,
+
+```console
+# nvidia-smi conf-compute --set-gpus-ready-state 1
+$ nvidia-smi conf-compute --get-gpus-ready-state
+Confidential Compute GPUs Ready state: ready
+```
+
+:::{tip}
+A summary of the GPU confidential computing state can be shown with
+
+```console
+$ nvidia-smi conf-compute --query-conf-compute
+
+==============NVSMI CONF-COMPUTE LOG==============
+
+    CC State                   : ON
+    Multi-GPU Mode             : None
+    CPU CC Capabilities        : INTEL TDX
+    GPU CC Capabilities        : CC Capable
+    CC GPUs Ready State        : Ready
+```
+:::
