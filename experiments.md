@@ -28,6 +28,7 @@ It has four Nvidia RTX PRO 6000 Blackwell Server Edition GPUs, connected via a P
 
 ## Hardware Setup
 
+(sec-exp-guests)=
 ## Confidential and Non-Confidential Guests
 
 Configuration for a confidential VM, using Intel TDX, and a non-confidential VM were defined.
@@ -40,6 +41,7 @@ The guest VMs were meant to be connected to two RTX Pro 6000 GPUs.
 Due to a hardware fault in one of the GPUs, this had to be reduced to one GPU per VM.
 :::
 
+(sec-exp-guests-comparison)=
 ### VM Comparison
 
 | feature                 | confidential                                                                                               | non-confidential             |
@@ -165,7 +167,7 @@ Designed to enable low-dose experiments and improved time resolution in material
 :::
 
 :::{card} BCN2000 training
-:liink: https://github.com/imatge-upc/BCN20000/tree/main
+:link: https://github.com/imatge-upc/BCN20000/tree/main
 The BCN20000 benchmark trains deep learning models (ResNet, EfficientNet) for dermoscopic skin lesion classification on a medical imaging dataset.
 This represents medical image analysis workloads with standard supervised learning training loops, measuring GPU throughput in iterations per second.
 :::
@@ -202,78 +204,141 @@ Benchmark | Metric | Host (bare metal) | Non-CC VM | TDX guest (CC on) | Non-CC 
 - How much CC costs an application depends on how often it talks to the host. Compared with the non-CC VM, the `dms_structure` benchmark is 43% slower and the `em_denoise` benchmark is 21% slower. Profiles measured with `nsys` show both move ~8 GB to the GPU, but `dms_structure` makes 36× more small synchronous D→H copies (8,093 vs 226). The number of host synchronisations seems to matter more than the volume of data.
 - Model quality is unaffected. Accuracy and MSE are within run-to-run variation in every configuration, as expected, since CC doesn’t change any arithmetic.
 
-## CPU Attestation
+## TEE as a TRE Satellite
 
-The Intel Trustauthority client is an open-source project for attesting TEEs with Intel Trust Authority. It provides an API and a CLI for generating and verifying attestation claims from TDX hardware evidence [@intel-trustauthority-client]. Users must register with the trustauthority service to be able to create API keys.
+To test the viability of an external CVM as a adjunct to a TRE,
+an example data science task, representative of sensitive data work was performed.
 
-The CLI client runs on the guest VM, and it needs to communicate with the quote generation service running on the host. This is/was discussed in Hardware Setup and CVM setup. The client is configured by writing a JSON file
+The experiment was intended to test,
 
+- Connecting to the TEE from an external governance domain
+- Conducting remote attestation
+- Using the TEE representative sensitive data workload
+- Ensuring exclusive access
+
+In this experiment the Turing is the {term}`Relying Party` and the CVM, hosted at UCL, is the {term}`Attester`.
+
+### Access
+
+The CVM, deployed in the UCL governance domain, was accessed from a managed device within the Turing's goverenance domain.
+The connection was made via SSH through a bastion using `ProxyJump`.
+The communication is therefore encrypted between the Turing device and the TEE.
+
+The authentication method was public key, using public keys provisioned to the CVM at creation time using [cloud-init](https://cloud-init.io/).
+
+### Establishing Trust
+
+[Intel Trust Authority](https://www.intel.com/content/www/us/en/security/trust-authority.html) was used as the {term}`Verifier`.
+The [Trust Authority CLI](https://github.com/intel/trustauthority-client-for-go/tree/main/tdx-cli) was used to interact with the Intel Trust Authority service and gather evidence from the host through the [quote generation socket](#sec-exp-guests-comparison).
+
+:::{dropdown} Trust Authority CLI Configuration
 ```json
 {
   "trustauthority_url": "https://portal.eu.trustauthority.intel.com",
   "trustauthority_api_url": "https://api.eu.trustauthority.intel.com",
-  "trustauthority_api_key": "<api key hash>"
+  "trustauthority_api_key": "…"
 }
 ```
+:::
 
-Once the API keys are generated and the client is configured, it can be used to generate an attestation token
-```bash
-trustauthority-cli token -c ~/trustauthority_config.json
-```
-The token is a JWT token. It is base64 encoded and it contains three fields separated by `.`, header, payload and signature. It's written to stdout by default. The `trustauthority-cli` also provides functionality to verify the token with the trustauthority portal
-```bash
-trustauthority-cli verify -c ~/trustauthority_config.json -t $TOKEN
-```
-with the attestation token stored in `$TOKEN`.
+#### CPU Attestation
 
-Alternatively, the token can be decoded and verified with the [FRIDGE verification app](https://github.com/alan-turing-institute/FRIDGE-attestation/tree/main/verification_app). The URL of the issuing certificate authority is written into the signature field of the token. The FRIDGE app reads it and verifies the token signature and validity window with the certifier. It then compares the verified claims in the token against a user provided rego policy.
+An attestation report (with a fresh collection of attention evidence) was requested with the command,
 
-The JWT format is widely used and a variety of tools for decoding the token are available, such as https://jwt.io and https://pypi.org/project/jwt/.
-
-## GPU Attestation
-
-The [Nvidia Attestation SDK](https://github.com/NVIDIA/attestation-sdk) is an open source project for implementing and validating TEEs on Nvidia hardware. It provides C and Rust APIs and a CLI (`nvattest`) for generating and verifying attestation claims from a Nvidia GPU.
-
-```bash
-root@td-guest:~# nvattest attest --device gpu --verifier remote --relying-party-policy ./nvidia_policy.rego
-2026-11-02 17:27:03.553 [attestation.cpp:278 attest_device] [info] Attesting GPUs
-2026-11-02 17:27:04.627 [attestation.cpp:306 attest_device] [info] Relying party policy ACCEPTED attestation results
-Devices:
-- Device 0:
-    Device Type: gpu
-    Hardware Model: GB20X
-    UEID: 675791391367096802304105717460824276061827055597
-    VBIOS Version: 98.02.8D.00.01
-    Driver Version: 615.71.09
-    Measurement Result: success
-    Attestation Report Cert Chain:
-        Status: valid, OCSP: good
-        Expires: 9999-12-31T23:59:59Z
-    Driver RIM Cert Chain:
-        Status: valid, OCSP: good
-        Expires: 2028-09-03T21:06:57Z
-    VBIOS RIM Cert Chain:
-        Status: valid, OCSP: good
-        Expires: 2027-08-26T10:19:38Z
-- Device 1:
-    Device Type: gpu
-    Hardware Model: GB20X
-    UEID: 365541325008625676674505745672393424310564038744
-    VBIOS Version: 98.02.8D.00.01
-    Driver Version: 615.71.09
-    Measurement Result: success
-    Attestation Report Cert Chain:
-        Status: valid, OCSP: good
-        Expires: 9999-12-31T23:59:59Z
-    Driver RIM Cert Chain:
-        Status: valid, OCSP: good
-        Expires: 2028-09-03T21:06:57Z
-    VBIOS RIM Cert Chain:
-        Status: valid, OCSP: good
-        Expires: 2027-08-26T10:19:38Z
+```console
+# trustauthority-cli token -c ./trustauthority_config.json > token.jwt
 ```
 
-Once the GPU has passed attestation, it must be set to ready state before running workloads
-```bash
-nvidia-smi conf-compute srs 1 # Set GPU in ready state
+The report provided as a [JWT](https://www.jwt.io/introduction#what-is-json-web-token).
+The JWT includes a payload, containing the attestation report claims as JSON, and a signature which can be used to verify the report.
+
+::::{dropdown} Token Payload
+(code-tdx-attestation-report)=
+:::{code}json
+{
+  "appraisal": {
+    "method": "default",
+    "ver": 2
+  },
+  "eat_profile": "https://portal.eu.trustauthority.intel.com/eat_profile.html",
+  "intuse": "generic",
+  "tdx": {
+    "attester_tcb_date": "2026-08-12T00:00:00Z",
+    "attester_tcb_status": "UpToDate",
+    "attester_type": "TDX",
+    "cvm_compliance_status": "not_provided",
+    "dbgstat": "disabled",
+    "pce_svn": 13,
+    "platform_instance_id": "6e80a4c3ae37e4d03025eaafcc836b44",
+    "sgx_tcb_comp_svn": "08080202070100020000000000000000",
+    "tdx_collateral": {
+      "fmspc": "10A06D000000",
+      "qeidcerthash": "c550544e4442d9be583a5eddd48df8ba0149ddeef40efd3737ebe0f885dc3711",
+      "qeidcrlhash": "a275a88576a9d9d8a514f03e4d588cedf4f1453176ab00e1ba60509ab9d49133",
+      "qeidhash": "a2a73a4ad82e20dace706fef11b58352daa7e2511173b5a5804105f03a7b69c7",
+      "quotehash": "75274638b7e3ced5f6b6981a966c2290fb0cdf5fc9ca79b46cac23b17705c5c8",
+      "tcbevaluationdatanumber": 22,
+      "tcbinfocerthash": "c550544e4442d9be583a5eddd48df8ba0149ddeef40efd3737ebe0f885dc3711",
+      "tcbinfocrlhash": "a275a88576a9d9d8a514f03e4d588cedf4f1453176ab00e1ba60509ab9d49133",
+      "tcbinfohash": "ffb86b24d862198f618ede4bc4a792b4bc5a9e6830656c6be564d7820fefc6f5"
+    },
+    "tdx_is_debuggable": false,
+    "tdx_is_migratable": false,
+    "tdx_mrconfigid": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+    "tdx_mrowner": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+    "tdx_mrownerconfig": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+    "tdx_mrseam": "eddfa0c1750b39ba6c9b039c579a5039baea307f8290fc5e3636d70e6001749dc95a368b9d8a9c50c84d1c22b5642d3c",
+    "tdx_mrsignerseam": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+    "tdx_mrtd": "4f7892c975e29e8df91d869bc3f0f9f9f8fd59e5b6b9d2e5d99b8a0fc8755af3496f8fcc2074e9f4f6119c1b04bf737b",
+    "tdx_report_data": "044a0e6370ca5970abf93fb1b9af138cb4ade0359b535377b4f8220a48e3809707d97eef920196862c1ca01fd6e1ccdb63a7f8dd04dc17c46fe4174c81dc4402",
+    "tdx_rtmr0": "f8afefbf148d2415edef77a8ec803985835094e1b462eca38a955aaccb59f98360f68c02ae33601f7dac3418c6059a09",
+    "tdx_rtmr1": "9724bbc5e50b40b4c8870d27211d7214baf61b3f1ecc85130e41b7e45b896dea26adf32c57b26acc561d6867a6acfb0c",
+    "tdx_rtmr2": "caddf090df297b645811c881124dad3d6403a07574cb5dfb0974f383d5c1232293d59be533414eb6ca592c5b6f8d61ea",
+    "tdx_rtmr3": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+    "tdx_seam_attributes": "0000000000000000",
+    "tdx_seamsvn": 777,
+    "tdx_td_attributes": "0000001000000000",
+    "tdx_td_attributes_debug": false,
+    "tdx_td_attributes_key_locker": false,
+    "tdx_td_attributes_migratable": false,
+    "tdx_td_attributes_perfmon": false,
+    "tdx_td_attributes_protection_keys": false,
+    "tdx_td_attributes_septve_disable": true,
+    "tdx_tee_tcb_svn": "09030800000000000000000000000000",
+    "tdx_xfam": "e702060000000000",
+    "verifier_nonce": {
+      "iat": "MjAyNi0xMi0xNCAxMToyMzowMSArMDAwMCBVVEM=",
+      "signature": "XrgHc/guagHJgJzem87ReEt1A35E2OI92C4gi2GvIlxpoCUGL2jYa6kWmFP5wriV+UXdfy2Xb58mMUv1AEQH7z5irw0xTGmfg3/6g5eQENx0UGBfMWDb80j0r1Xu/btUDlexEaHCaLq2TovAdaVjfcRyFkUI44QtEg62LFNYg4EVWv45wPagMl2uxzs3HBObgu+KXzclETAnsKdZfh6ljqPXKmiFwBW8/kFfkmFRRQdbpJ7+7YVHhfYY2blRCSkWNmGsSz6FUhomqhj0fGg1wN4gSSRabJVgMDMmJmia2eo6dJOAsSTwG5xi/hshEIJ4ixHdJonAwKPhSBskz1qpILWseZ64p52OkzXru7oGNIeNXfs8cnQz/EOfbJt3PN/iD7rK1Tl8LEXh0O3dYXHxn+llkG3sY5wXIGHUOyQiV3NbvvEoijQWmUeJ86xhmUxRZyU9VLo0gJdTAklG4WIzH7Yz666JsA0st56Xpaluq+r0w+vPL5TUVNAM2KNs1T8j",
+      "val": "cWE0c3hQNnJHRGR4czVTYVZDNWJETEZjYW5UTHJSanF1QTJSS2Q4RmsydHptdUFLY1pjT2NkUjNPcGMwN2VzTjZkSjZpN1lmM2doL0w4RzBQemltV1E9PQ=="
+    }
+  },
+  "ver": "2.0.0",
+  "verifier_instance_ids": [
+    "3bc4ee70-1539-4ec4-96be-b536311256f5",
+    "f4fff80e-c49c-4e6e-83fd-2f2511f620d1",
+    "7ed413bb-3edd-4142-90da-5fdce8db5996",
+    "ece96ff9-9ca7-42f3-8df4-3c04a8352c9c",
+    "ec9a8b13-f9b5-404d-90b3-5371042da4c1"
+  ],
+  "exp": 1797247681,
+  "jti": "033773f4-be00-4c7e-9d66-6e1280ea8fe9",
+  "iat": 1797247381,
+  "iss": "https://portal.eu.trustauthority.intel.com",
+  "nbf": 1797247381
+}
+:::
+::::
+
+An explanation of the claim terms is given in [the Intel Trust Authority documenation](https://docs.trustauthority.intel.com/main/articles/articles/ita/concept-attestation-tokens.html).
+In particular, the TDX claims are given in [this table](https://docs.trustauthority.intel.com/main/articles/articles/ita/concept-attestation-tokens.html?tabs=tdx%2Ccomposite-attestation#tee-specific-claims).
+For example, we can confirm in [the example report](#code-tdx-attesation) that `tdx_is_debuggable` is `false`, proving that the CVM is not in debug mode, where the host could access private memory.
+
+The report can be verified, to ensure it was produced by Intel Trust Authority, and has not been altered,
+
+```console
+$ trustauthority-cli verify --config ./trustauthority_config.json --token $(cat token.jwt)
+Token is valid and issued by Intel Trust Authority hosted at  https://portal.eu.trustauthority.intel.com
+```
+```
+
 ```
