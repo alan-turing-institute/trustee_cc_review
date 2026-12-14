@@ -103,6 +103,38 @@ This results in a binary file we can search through for the marker string e.g.
 $ grep -ao SECRET_MARKER_STRING <dump_filename>
 ```
 
+#### Results
+
+We attempted to read the memory of our confidential and non-confidential guest virtual machines on the Airy system. Each guest has a monitoring socket that is assigned in the `qemu` launch command by a flag
+```console
+-monitor unix:/tmp/gpuA-monitor.sock,server,nowait
+```
+We injected a unique marker string into each VMs memory through the `python` interpreter
+```python
+>>> import time;str = 'MARKER_STRING_14DEC';time.sleep(3600)
+```
+and used the monitor socket to dump each VM's memory to file, as described above.
+```console
+echo "dump-guest-memory /path/to/guest_memory.elf" | socat - UNIX-CONNECT:/tmp/gpuA-monitor.sock
+```
+##### Non-Confidential VM
+
+```console
+$ grep -aoc MARKER_STRING_14DEC notdx_guest_memory.elf
+$ 27
+```
+
+##### Confidential VM
+
+```console
+$ grep -aoc MARKER_STRING_14DEC tdx_guest_memory.elf
+$ 0
+```
+
+The `-c` option to `grep` counts the occurrences of the marker string in the memory dump.
+
+It should be noted that only the VM's RAM is protected by TDX. Anything that leaves the VM's private memory unencrypted is visible to the host. That includes data cached into the filesystem by e.g. the `python` interpreter writing into `.python_history`.
+
 ### Performance Benchmarking
 
 
