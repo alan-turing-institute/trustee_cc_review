@@ -73,6 +73,13 @@ $ qemu-system-x86-64
 :::
 ::::
 
+:::{seealso}
+Example instructions for enabling TDX in QEMU/KVM,
+
+- [from Intel](https://cc-enabling.trustedservices.intel.com/intel-tdx-enabling-guide/06/guest_os_setup/#launch-a-trust-domain)
+- [from QEMU](https://www.qemu.org/docs/master/system/i386/tdx.html#launching-a-td-tdx-vm)
+:::
+
 ## Experiments
 
 ### Guest Memory Access from Host
