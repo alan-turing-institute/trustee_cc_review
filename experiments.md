@@ -338,7 +338,7 @@ Token is valid and issued by Intel Trust Authority hosted at  https://portal.eu.
 
 An explanation of the claim terms is given in [the Intel Trust Authority documenation](https://docs.trustauthority.intel.com/main/articles/articles/ita/concept-attestation-tokens.html).
 In particular, the TDX claims are given in [this table](https://docs.trustauthority.intel.com/main/articles/articles/ita/concept-attestation-tokens.html?tabs=tdx%2Ccomposite-attestation#tee-specific-claims).
-For example, we can confirm in [the example report](#code-tdx-attesation) that `tdx_is_debuggable` is `false`, proving that the CVM is not in debug mode, where the host could access private memory.
+For example, we can confirm in [the example report](#code-tdx-attestation-report) that `tdx_is_debuggable` is `false`, proving that the CVM is not in debug mode, where the host could access private memory.
 
 The report claims can be taken and appraised against a {term}`relying party's <relying party>` attestation policy.
 For the purpose of this experiment we will say the appraisal was successful, and the CVM is now trusted.
