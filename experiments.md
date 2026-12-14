@@ -382,7 +382,7 @@ The Trust Authority CLI can also be used to request an attestation report for th
 # trustauthority-cli token -c ./trustauthority_config.json  --nvgpu > token_nvgpu.jwt
 ```
 
-::::{dropdown} Example GPU token
+::::{dropdown} Token Payload
 (code-nvgpu-attestation-report)=
 :::{code} json
 {
