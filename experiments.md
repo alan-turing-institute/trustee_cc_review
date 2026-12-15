@@ -140,7 +140,7 @@ It should be noted that only the VM's RAM is protected by TDX. Anything that lea
 
 ### Performance Benchmarking
 
-
+(sec-exp-exp-bench-workloads)=
 #### Workload Descriptions
 
 :::{card} STREAM (Nvidia)
@@ -173,6 +173,7 @@ The BCN20000 benchmark trains deep learning models (ResNet, EfficientNet) for de
 This represents medical image analysis workloads with standard supervised learning training loops, measuring GPU throughput in iterations per second.
 :::
 
+(sec-exp-exp-bench-results)=
 ### Benchmark Results
 
 Benchmark | Metric | Host (bare metal) | Non-CC VM | TDX guest (CC on) | Non-CC VM / host | CC / non-CC VM
@@ -347,7 +348,7 @@ For the purpose of this experiment we will say the appraisal was successful, and
 #### GPU Attestation and Integration
 
 With the CPU trusted, it is now possible to check whether the GPU is ready for confidential computing.
-Initially, the GPU is not able to accept work from the guest and only an admin on the guest can enable it.
+Initially, the GPU is not able to accept work from the guest and only an administrator on the guest can enable it.
 
 The [Nvidia SMI tool](https://developer.nvidia.com/system-management-interface) can be used to check and configure the GPUs CC capabilities,
 
@@ -516,3 +517,34 @@ $ nvidia-smi conf-compute --query-conf-compute
     CC GPUs Ready State        : Ready
 ```
 :::
+### Conclusions
+
+The trial of using a remote TEE as part of a TRE was mostly successful.
+In particular, we found that with modern hardware provisioning CVMs is viable for a typical research organisation of HPC provider.
+Furthermore, with compatible hardware, we are able to use GPUs within CVMs enabling modern data science and AI workloads.
+There is a measurable [loss of performance](sec-exp-exp-bench-results), strongly dependent on the workload but typically less than 2x in our tests.
+This is likely an acceptable compromise for TREs considering TEEs enable strong guarantees of confidentiality from the host and efficient sharing of high performance compute resources between organisations.
+
+However, there were some shortcomings in our approach.
+The attestation process we performed was manual and relied on a person, with a administrator account, performing tasks on the guest, then reviewing the report.
+A clear improvement would be to automate the requesting and handling of attestation reports, including admitting or removing CVMs from the TRE based on their report's appraisal.
+We implemented such a system in our proof of concept.
+
+The TEE was not configured as a TRE.
+This was convenient for the purposes of the experiment, as we could install packages and fetch foundation models for fine training from the internet.
+The security controls and monitoring expected of a TRE were also not implemented.
+The TEE we used therefore represents a significant security risk for a TRE, as it would provide a trivial route for the unauthorised release of sensitive data.
+
+Another source of risk is the complexity of the virtual machine image.
+All components [inside a TEE are part of the TCB and need to be trusted](#tip-tcb) as any vulnerability could compromise the integrity of the TEE.
+This may be less of a concern in a TRE environment, where network isolation would limit or mitigate these risks.
+However, in cases where the TEE is used to isolate a TRE component from an untrusted host, minimising the TCB size is important.
+Rather than treating the TEE as a VM for interactive use, deploying TEEs on-demand to run small, specific, attested workloads would keep the TCB as small as possible.
+This approach is implemented in a Kubernetes cluster by [Confidential Containers](https://confidentialcontainers.org/).
+
+Finally, there were two, addressable, configuration decisions which prevented the TEE from being confidential from the host, despite the TEE working as intended.
+First, the virtual disk was not encrypted.
+Encrypting virtual disks using secrets from an external vault, and so not available to the host, is a standard feature of modern hypervisors.
+Second, an institutional policy insisted that host administrators have login accounts on the CVM, with root privileges.
+In a real use case, this would make the TEE redundant, as the host administrators can trivially get privileged access to the TEE.
+This perhaps indicates a culture change needed to support the wider adoption of TEEs alongside [other challenges we have higlighted](#sec-av-challenges).
