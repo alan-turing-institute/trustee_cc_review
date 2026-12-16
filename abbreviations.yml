@@ -15,6 +15,7 @@ project:
     LTS: Long Term Support
     OCI: Open Container Initiative
     OS: Operating System
+    OVMF: Open Virtual Machine Firmware
     PCIe: Peripheral Component Interconnect Express
     PROM: programmable read-only memory
     RFC: request for comments
