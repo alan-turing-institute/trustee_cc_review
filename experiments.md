@@ -37,7 +37,7 @@ The host NVIDIA driver was open driver 615.71.10 with CUDA 13.4. We found [not a
 
 ### Attestation Services
 
-The Confidential Guest uses attestation services running on the host to turn the TDX report into a signed quote for CPU attestation (#sec-cpu-attestation). Two services were set up on the Airy host following [Intel's TDX Enabling Guide](https://cc-enabling.trustedservices.intel.com/intel-tdx-enabling-guide/02/infrastructure_setup/).
+The Confidential Guest uses attestation services running on the host to turn the TDX report into a signed quote for [CPU attestation](#sec-cpu-attestation). Two services were set up on the Airy host following [Intel's TDX Enabling Guide](https://cc-enabling.trustedservices.intel.com/intel-tdx-enabling-guide/02/infrastructure_setup/).
 
 1. PCCS (Provisioning Certificate Caching Service) keeps a local cache of Intel's certificates and related data, which the quote service needs to build a CPU attestation quote.
     It is enabled at boot and listens on the default port, so only processes on the host can reach it.
@@ -60,7 +60,7 @@ The relevant settings in the HPE BIOS were:
 
 ### Enabling GPU Confidential Computing mode
 
-Once TDX was enabled, the GPU CC mode was switched on from the host with the [`nvidia_gpu_tools.py`](https://github.com/NVIDIA/gpu-admin-tools/blob/main/nvidia_gpu_tools.py) script found in the public [NVIDIA gpu-admin-tools repository](https://github.com/NVIDIA/gpu-admin-tools) on GitHub. The CC mode is set by the host, but the GPU must be set into the ready state by the guest, once the attestation is complete (#sec-gpu-attestation).
+Once TDX was enabled, the GPU CC mode was switched on from the host with the [`nvidia_gpu_tools.py`](https://github.com/NVIDIA/gpu-admin-tools/blob/main/nvidia_gpu_tools.py) script found in the public [NVIDIA gpu-admin-tools repository](https://github.com/NVIDIA/gpu-admin-tools) on GitHub. The CC mode is set by the host, but the GPU must be set into the ready state by the guest, once the [GPU attestation](#sec-gpu-attestation) is complete .
 
 (sec-exp-guests)=
 ## Confidential and Non-Confidential Guests
