@@ -388,7 +388,7 @@ The [BCN 20000 project](https://github.com/imatge-upc/BCN20000/tree/main) was cl
 $ git clone https://github.com/imatge-upc/BCN20000.git
 ```
 
-In order to support the more recent Python and CUDA versions on the TEE relative to those in the BCN 20000 publication, exact versions were removed from the requirements file,
+In order to support the more recent Python and CUDA versions on the TEE relative to those in the BCN 20000 publication @hernandezperez-bcn, exact versions were removed from the requirements file,
 
 ```none
 # requirement.txt
