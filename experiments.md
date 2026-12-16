@@ -176,27 +176,30 @@ This represents medical image analysis workloads with standard supervised learni
 (sec-exp-exp-bench-results)=
 ### Benchmark Results
 
-Benchmark | Metric | Host (bare metal) | Non-CC VM | TDX guest (CC on) | Non-CC VM / host | CC / non-CC VM
--- | -- | -- | -- | -- | -- | --
-[STREAM (Nvidia)](https://docs.nvidia.com/nvidia-hpc-benchmarks/index.html) | Copy (GB/s) | 1,477.1 | 1,469.2 | 1,468.6 | 0.99 | 1.00
-[STREAM (Nvidia)](https://docs.nvidia.com/nvidia-hpc-benchmarks/index.html) | Scale (GB/s) | 1,477.3 | 1,468.7 | 1,469.8 | 0.99 | 1.00
-[STREAM (Nvidia)](https://docs.nvidia.com/nvidia-hpc-benchmarks/index.html) | Add (GB/s) | 1,500.6 | 1,490.4 | 1,489.8 | 0.99 | 1.00
-[STREAM (Nvidia)](https://docs.nvidia.com/nvidia-hpc-benchmarks/index.html) | Triad (GB/s) | 1,501.3 | 1,482.6 | 1,489.3 | 0.99 | 1.00
-[nvbandwidth](https://github.com/NVIDIA/nvbandwidth) | H→D memcpy, CE (GB/s) | 54.7 | 54.7 | 6.61 | 1.00 | 0.121
-[nvbandwidth](https://github.com/NVIDIA/nvbandwidth) | D→H memcpy, CE (GB/s) | 56.5 | 56.5 | 7.28 | 1.00 | 0.129
-[nvbandwidth](https://github.com/NVIDIA/nvbandwidth) | Device-local copy, CE (GB/s) | 730.0 | 730.3 | 728.9 | 1.00 | 1.00
-[nvbandwidth](https://github.com/NVIDIA/nvbandwidth) | Device-local copy, SM (GB/s) | 720.9 | 719.7 | 718.0 | 1.00 | 1.00
-[nvbandwidth](https://github.com/NVIDIA/nvbandwidth) | Device-local copy, TMA (GB/s) | 731.9 | 732.7 | 731.6 | 1.00 | 1.00
-[nvbandwidth](https://github.com/NVIDIA/nvbandwidth) | Device-local read-only, SM (GB/s) | 1,539.8 | 1,539.8 | 1,540.9 | 1.00 | 1.00
-[nvbandwidth](https://github.com/NVIDIA/nvbandwidth) | Device-local write-only, SM (GB/s) | 1,477.7 | 1,484.4 | 1,435.0 | 1.00 | 0.97
-[sciml-bench dms_structure](https://github.com/stfc-sciml/sciml-bench/blob/master/sciml_bench/docs/markdown/benchmarks/dms_structure.md) | Time (s), mean ± sd, n=3 | 21.84 ± 0.19 | 22.85 ± 0.39 | 32.61 ± 0.92 | 1.05 | 1.43
-[sciml-bench dms_structure](https://github.com/stfc-sciml/sciml-bench/blob/master/sciml_bench/docs/markdown/benchmarks/dms_structure.md) | Accuracy (%), mean ± sd, n=3 | 79.6 ± 0.6 | 79.9 ± 1.0 | 79.3 ± 1.3 | ~1 | ~1
-[sciml-bench em_denoise](https://github.com/stfc-sciml/sciml-bench/blob/master/sciml_bench/docs/markdown/benchmarks/em_denoise.md) | Time (s), mean ± sd, n=3 | 21.80 ± 0.03 | 23.80 ± 3.79 (median 21.70) | 26.21 ± 0.51 | 1.00 | 1.21
-[sciml-bench em_denoise](https://github.com/stfc-sciml/sciml-bench/blob/master/sciml_bench/docs/markdown/benchmarks/em_denoise.md) | MSE, mean ± sd, n=3 | 0.017 ± 0.00008 | 0.017 ± 0.00027 | 0.017 ± 0.00025 | 1.00 | 1.00
-[BCN20000 training](https://github.com/imatge-upc/BCN20000/tree/main) | Step time (ms), n=5 | | 166.72 ± 13.86 | 104.55 ± 5.98 | | 1.59 |
-[BCN20000 training](https://github.com/imatge-upc/BCN20000/tree/main) | Gpu compute (ms), n=5 | | 80.46 ± 6.15 | 55.30 ± 2.02 | | 1.45  |
-[BCN20000 training](https://github.com/imatge-upc/BCN20000/tree/main) | Data data loading(ms), n=5 | | 85.78 ± 7.71 | 48.71 ± 3.89 | | 1.76 |
-[BCN20000 training](https://github.com/imatge-upc/BCN20000/tree/main) | Samples per sec, n=5 | | 386.13 ± 34.06| 613.79 ± 35.57 | | 0.63 |
+:::{table} Benchmark results
+:label: tab-bench
+Benchmark                                                                                                                                | Metric                             | Host (bare metal) | Non-CC VM                   | TDX guest (CC on) | Non-CC VM / host | CC / non-CC VM
+--                                                                                                                                       | --                                 | --                | --                          | --                | --               | --
+[STREAM (Nvidia)](https://docs.nvidia.com/nvidia-hpc-benchmarks/index.html)                                                              | Copy (GB/s)                        | 1,477.1           | 1,469.2                     | 1,468.6           | 0.99             | 1.00
+[STREAM (Nvidia)](https://docs.nvidia.com/nvidia-hpc-benchmarks/index.html)                                                              | Scale (GB/s)                       | 1,477.3           | 1,468.7                     | 1,469.8           | 0.99             | 1.00
+[STREAM (Nvidia)](https://docs.nvidia.com/nvidia-hpc-benchmarks/index.html)                                                              | Add (GB/s)                         | 1,500.6           | 1,490.4                     | 1,489.8           | 0.99             | 1.00
+[STREAM (Nvidia)](https://docs.nvidia.com/nvidia-hpc-benchmarks/index.html)                                                              | Triad (GB/s)                       | 1,501.3           | 1,482.6                     | 1,489.3           | 0.99             | 1.00
+[nvbandwidth](https://github.com/NVIDIA/nvbandwidth)                                                                                     | H→D memcpy, CE (GB/s)              | 54.7              | 54.7                        | 6.61              | 1.00             | 0.121
+[nvbandwidth](https://github.com/NVIDIA/nvbandwidth)                                                                                     | D→H memcpy, CE (GB/s)              | 56.5              | 56.5                        | 7.28              | 1.00             | 0.129
+[nvbandwidth](https://github.com/NVIDIA/nvbandwidth)                                                                                     | Device-local copy, CE (GB/s)       | 730.0             | 730.3                       | 728.9             | 1.00             | 1.00
+[nvbandwidth](https://github.com/NVIDIA/nvbandwidth)                                                                                     | Device-local copy, SM (GB/s)       | 720.9             | 719.7                       | 718.0             | 1.00             | 1.00
+[nvbandwidth](https://github.com/NVIDIA/nvbandwidth)                                                                                     | Device-local copy, TMA (GB/s)      | 731.9             | 732.7                       | 731.6             | 1.00             | 1.00
+[nvbandwidth](https://github.com/NVIDIA/nvbandwidth)                                                                                     | Device-local read-only, SM (GB/s)  | 1,539.8           | 1,539.8                     | 1,540.9           | 1.00             | 1.00
+[nvbandwidth](https://github.com/NVIDIA/nvbandwidth)                                                                                     | Device-local write-only, SM (GB/s) | 1,477.7           | 1,484.4                     | 1,435.0           | 1.00             | 0.97
+[sciml-bench dms_structure](https://github.com/stfc-sciml/sciml-bench/blob/master/sciml_bench/docs/markdown/benchmarks/dms_structure.md) | Time (s), mean ± sd, n=3           | 21.84 ± 0.19      | 22.85 ± 0.39                | 32.61 ± 0.92      | 1.05             | 1.43
+[sciml-bench dms_structure](https://github.com/stfc-sciml/sciml-bench/blob/master/sciml_bench/docs/markdown/benchmarks/dms_structure.md) | Accuracy (%), mean ± sd, n=3       | 79.6 ± 0.6        | 79.9 ± 1.0                  | 79.3 ± 1.3        | ~1               | ~1
+[sciml-bench em_denoise](https://github.com/stfc-sciml/sciml-bench/blob/master/sciml_bench/docs/markdown/benchmarks/em_denoise.md)       | Time (s), mean ± sd, n=3           | 21.80 ± 0.03      | 23.80 ± 3.79 (median 21.70) | 26.21 ± 0.51      | 1.00             | 1.21
+[sciml-bench em_denoise](https://github.com/stfc-sciml/sciml-bench/blob/master/sciml_bench/docs/markdown/benchmarks/em_denoise.md)       | MSE, mean ± sd, n=3                | 0.017 ± 0.00008   | 0.017 ± 0.00027             | 0.017 ± 0.00025   | 1.00             | 1.00
+[BCN20000 training](https://github.com/imatge-upc/BCN20000/tree/main)                                                                    | Step time (ms), n=5                |                   | 166.72 ± 13.86              | 104.55 ± 5.98     |                  | 1.59 |
+[BCN20000 training](https://github.com/imatge-upc/BCN20000/tree/main)                                                                    | Gpu compute (ms), n=5              |                   | 80.46 ± 6.15                | 55.30 ± 2.02      |                  | 1.45 |
+[BCN20000 training](https://github.com/imatge-upc/BCN20000/tree/main)                                                                    | Data data loading(ms), n=5         |                   | 85.78 ± 7.71                | 48.71 ± 3.89      |                  | 1.76 |
+[BCN20000 training](https://github.com/imatge-upc/BCN20000/tree/main)                                                                    | Samples per sec, n=5               |                   | 386.13 ± 34.06              | 613.79 ± 35.57    |                  | 0.63 |
+:::
 
 ### Conclusions
 
@@ -256,78 +259,9 @@ The JWT includes a payload, containing the attestation report claims as JSON, an
 
 ::::{dropdown} Token Payload
 (code-tdx-attestation-report)=
-:::{code}json
-{
-  "appraisal": {
-    "method": "default",
-    "ver": 2
-  },
-  "eat_profile": "https://portal.eu.trustauthority.intel.com/eat_profile.html",
-  "intuse": "generic",
-  "tdx": {
-    "attester_tcb_date": "2026-08-12T00:00:00Z",
-    "attester_tcb_status": "UpToDate",
-    "attester_type": "TDX",
-    "cvm_compliance_status": "not_provided",
-    "dbgstat": "disabled",
-    "pce_svn": 13,
-    "platform_instance_id": "6e80a4c3ae37e4d03025eaafcc836b44",
-    "sgx_tcb_comp_svn": "08080202070100020000000000000000",
-    "tdx_collateral": {
-      "fmspc": "10A06D000000",
-      "qeidcerthash": "c550544e4442d9be583a5eddd48df8ba0149ddeef40efd3737ebe0f885dc3711",
-      "qeidcrlhash": "a275a88576a9d9d8a514f03e4d588cedf4f1453176ab00e1ba60509ab9d49133",
-      "qeidhash": "a2a73a4ad82e20dace706fef11b58352daa7e2511173b5a5804105f03a7b69c7",
-      "quotehash": "75274638b7e3ced5f6b6981a966c2290fb0cdf5fc9ca79b46cac23b17705c5c8",
-      "tcbevaluationdatanumber": 22,
-      "tcbinfocerthash": "c550544e4442d9be583a5eddd48df8ba0149ddeef40efd3737ebe0f885dc3711",
-      "tcbinfocrlhash": "a275a88576a9d9d8a514f03e4d588cedf4f1453176ab00e1ba60509ab9d49133",
-      "tcbinfohash": "ffb86b24d862198f618ede4bc4a792b4bc5a9e6830656c6be564d7820fefc6f5"
-    },
-    "tdx_is_debuggable": false,
-    "tdx_is_migratable": false,
-    "tdx_mrconfigid": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
-    "tdx_mrowner": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
-    "tdx_mrownerconfig": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
-    "tdx_mrseam": "eddfa0c1750b39ba6c9b039c579a5039baea307f8290fc5e3636d70e6001749dc95a368b9d8a9c50c84d1c22b5642d3c",
-    "tdx_mrsignerseam": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
-    "tdx_mrtd": "4f7892c975e29e8df91d869bc3f0f9f9f8fd59e5b6b9d2e5d99b8a0fc8755af3496f8fcc2074e9f4f6119c1b04bf737b",
-    "tdx_report_data": "044a0e6370ca5970abf93fb1b9af138cb4ade0359b535377b4f8220a48e3809707d97eef920196862c1ca01fd6e1ccdb63a7f8dd04dc17c46fe4174c81dc4402",
-    "tdx_rtmr0": "f8afefbf148d2415edef77a8ec803985835094e1b462eca38a955aaccb59f98360f68c02ae33601f7dac3418c6059a09",
-    "tdx_rtmr1": "9724bbc5e50b40b4c8870d27211d7214baf61b3f1ecc85130e41b7e45b896dea26adf32c57b26acc561d6867a6acfb0c",
-    "tdx_rtmr2": "caddf090df297b645811c881124dad3d6403a07574cb5dfb0974f383d5c1232293d59be533414eb6ca592c5b6f8d61ea",
-    "tdx_rtmr3": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
-    "tdx_seam_attributes": "0000000000000000",
-    "tdx_seamsvn": 777,
-    "tdx_td_attributes": "0000001000000000",
-    "tdx_td_attributes_debug": false,
-    "tdx_td_attributes_key_locker": false,
-    "tdx_td_attributes_migratable": false,
-    "tdx_td_attributes_perfmon": false,
-    "tdx_td_attributes_protection_keys": false,
-    "tdx_td_attributes_septve_disable": true,
-    "tdx_tee_tcb_svn": "09030800000000000000000000000000",
-    "tdx_xfam": "e702060000000000",
-    "verifier_nonce": {
-      "iat": "MjAyNi0xMi0xNCAxMToyMzowMSArMDAwMCBVVEM=",
-      "signature": "XrgHc/guagHJgJzem87ReEt1A35E2OI92C4gi2GvIlxpoCUGL2jYa6kWmFP5wriV+UXdfy2Xb58mMUv1AEQH7z5irw0xTGmfg3/6g5eQENx0UGBfMWDb80j0r1Xu/btUDlexEaHCaLq2TovAdaVjfcRyFkUI44QtEg62LFNYg4EVWv45wPagMl2uxzs3HBObgu+KXzclETAnsKdZfh6ljqPXKmiFwBW8/kFfkmFRRQdbpJ7+7YVHhfYY2blRCSkWNmGsSz6FUhomqhj0fGg1wN4gSSRabJVgMDMmJmia2eo6dJOAsSTwG5xi/hshEIJ4ixHdJonAwKPhSBskz1qpILWseZ64p52OkzXru7oGNIeNXfs8cnQz/EOfbJt3PN/iD7rK1Tl8LEXh0O3dYXHxn+llkG3sY5wXIGHUOyQiV3NbvvEoijQWmUeJ86xhmUxRZyU9VLo0gJdTAklG4WIzH7Yz666JsA0st56Xpaluq+r0w+vPL5TUVNAM2KNs1T8j",
-      "val": "cWE0c3hQNnJHRGR4czVTYVZDNWJETEZjYW5UTHJSanF1QTJSS2Q4RmsydHptdUFLY1pjT2NkUjNPcGMwN2VzTjZkSjZpN1lmM2doL0w4RzBQemltV1E9PQ=="
-    }
-  },
-  "ver": "2.0.0",
-  "verifier_instance_ids": [
-    "3bc4ee70-1539-4ec4-96be-b536311256f5",
-    "f4fff80e-c49c-4e6e-83fd-2f2511f620d1",
-    "7ed413bb-3edd-4142-90da-5fdce8db5996",
-    "ece96ff9-9ca7-42f3-8df4-3c04a8352c9c",
-    "ec9a8b13-f9b5-404d-90b3-5371042da4c1"
-  ],
-  "exp": 1797247681,
-  "jti": "033773f4-be00-4c7e-9d66-6e1280ea8fe9",
-  "iat": 1797247381,
-  "iss": "https://portal.eu.trustauthority.intel.com",
-  "nbf": 1797247381
-}
+:::{literalinclude} tdx_token_payload.json
+:language: json
+:filename: false
 :::
 ::::
 
@@ -385,96 +319,9 @@ The Trust Authority CLI can also be used to request an attestation report for th
 
 ::::{dropdown} Token Payload
 (code-nvgpu-attestation-report)=
-:::{code} json
-{
-  "appraisal": {
-    "method": "default",
-    "ver": 2
-  },
-  "eat_profile": "https://portal.eu.trustauthority.intel.com/eat_profile.html",
-  "intuse": "generic",
-  "nvgpu": {
-    "attester_type": "NVGPU",
-    "claim_details": {
-      "GPU-0": {
-        "dbgstat": "disabled",
-        "eat_nonce": "848895d41b575fba32b4bad18a7373d8c6a9917b9434eb6b1987db62d9254fcc",
-        "hwmodel": "GB20X",
-        "iss": "LOCAL_GPU_VERIFIER",
-        "l4_serial_number": "41CB51EE2FBF62ABAE",
-        "measres": "success",
-        "oemid": "5703",
-        "secboot": true,
-        "ueid": "365541325008625676674505745672393424310564038744",
-        "x-nvidia-attestation-warning": null,
-        "x-nvidia-gpu-arch-check": true,
-        "x-nvidia-gpu-attestation-report-cert-chain": {
-          "x-nvidia-cert-expiration-date": "9999-12-31T23:59:59Z",
-          "x-nvidia-cert-ocsp-nonce-matches": true,
-          "x-nvidia-cert-ocsp-response-valid": true,
-          "x-nvidia-cert-ocsp-status": "good",
-          "x-nvidia-cert-revocation-reason": null,
-          "x-nvidia-cert-status": "valid"
-        },
-        "x-nvidia-gpu-attestation-report-cert-chain-fwid-match": true,
-        "x-nvidia-gpu-attestation-report-nonce-match": true,
-        "x-nvidia-gpu-attestation-report-parsed": true,
-        "x-nvidia-gpu-attestation-report-signature-verified": true,
-        "x-nvidia-gpu-driver-rim-cert-chain": {
-          "x-nvidia-cert-expiration-date": "2028-09-03T21:06:57Z",
-          "x-nvidia-cert-ocsp-nonce-matches": true,
-          "x-nvidia-cert-ocsp-response-valid": true,
-          "x-nvidia-cert-ocsp-status": "good",
-          "x-nvidia-cert-revocation-reason": null,
-          "x-nvidia-cert-status": "valid"
-        },
-        "x-nvidia-gpu-driver-rim-fetched": true,
-        "x-nvidia-gpu-driver-rim-measurements-available": true,
-        "x-nvidia-gpu-driver-rim-schema-validated": true,
-        "x-nvidia-gpu-driver-rim-signature-verified": true,
-        "x-nvidia-gpu-driver-rim-version-match": true,
-        "x-nvidia-gpu-driver-version": "615.71.09",
-        "x-nvidia-gpu-vbios-index-no-conflict": true,
-        "x-nvidia-gpu-vbios-rim-cert-chain": {
-          "x-nvidia-cert-expiration-date": "2027-08-26T10:19:38Z",
-          "x-nvidia-cert-ocsp-nonce-matches": true,
-          "x-nvidia-cert-ocsp-response-valid": true,
-          "x-nvidia-cert-ocsp-status": "good",
-          "x-nvidia-cert-revocation-reason": null,
-          "x-nvidia-cert-status": "valid"
-        },
-        "x-nvidia-gpu-vbios-rim-fetched": true,
-        "x-nvidia-gpu-vbios-rim-measurements-available": true,
-        "x-nvidia-gpu-vbios-rim-schema-validated": true,
-        "x-nvidia-gpu-vbios-rim-signature-verified": true,
-        "x-nvidia-gpu-vbios-rim-version-match": true,
-        "x-nvidia-gpu-vbios-version": "98.02.8D.00.01"
-      }
-    },
-    "eat_nonce": "848895d41b575fba32b4bad18a7373d8c6a9917b9434eb6b1987db62d9254fcc",
-    "iss": "LOCAL_GPU_VERIFIER",
-    "sub": "NVIDIA-PLATFORM-ATTESTATION",
-    "verifier_nonce": {
-      "iat": "MjAyNi0xMi0xNCAxMToyMzowMSArMDAwMCBVVEM=",
-      "signature": "dh+4Hxi+ZTn4o2yk4IMhG3XyLNOMv56spw74B9cyKN74etq05Hm4BYxIP874BUH56Zw0WkZXscHx4Em/Yd9GcwnyyH71icrcH1OR8uJXTlrLaiQsMY1yQ4XxAFlvE2CZ5KwonJxHzLM3zypFSYHMHvO73L99Ze+4XXqQRMHSXBYhaZZ1pA/tB90p80MchIurK9Jk5QRU9oix4bXOubACZ3kY6TrVmLo1ZgUGlrOCuftOAcLBcHLZzTLMjZIRLx0x17wLHru3Mr/xxP86a/3TCoq4KKP4vUBNzbm3P2TkG8j5GAsh+JvmZiFeUP3Dw/9O7XojIK/GaNTZ/ZRD9PcZ2v17bpezI5DqXkeMOPIlm6u/m0ny6dZvvEtllLaTQuzInYCl+5XjrA5tTURp9jiRP+TjAj2Bzmso7AKfF8eyAHvDgaRcYbLYzgoFpfehEb3KjHvnec+kcY1lepg+TNXBKU84eCM99N5bQ6AnCg2e4bUlUtUNfJTL4rDmTO68/siS",
-      "val": "VzJqNU9pdC9JdXZ1ajBmcjlZTVQ4bi80WDlMSHFVZm5pSWF6TkZLY24yNDZmZ2tjTUl4QjM0YjN1VGxyM1BScE54S05qNzIvT1ZZeE92UFVYY3BpN2c9PQ=="
-    },
-    "x-nvidia-overall-att-result": true,
-    "x-nvidia-ver": "3.0"
-  },
-  "ver": "2.0.0",
-  "verifier_instance_ids": [
-    "f9c3771b-02b1-43ce-a4ce-f836dc2ff388",
-    "f45f21a5-b32c-40ad-ac99-18485b0327e2",
-    "e5aa11ee-ade5-4da2-8f80-434d2407992e",
-    "b4e01a8f-93f8-4b49-aadb-6109bb677c31"
-  ],
-  "exp": 1797247681,
-  "jti": "34e4f0c3-256e-426b-800f-95c1f24f9e58",
-  "iat": 1797247381,
-  "iss": "https://portal.eu.trustauthority.intel.com",
-  "nbf": 1797247381
-}
+:::{literalinclude} nvgpu_token_payloay.json
+:language: json
+:filename: false
 :::
 
 :::{note}
@@ -488,7 +335,7 @@ NRAS can be used directly to verify evidence by supplying an NRAS API key in the
 This report can be verified,
 
 ```console
-turmadge@td-guest:~$ trustauthority-cli verify --config ./trustauthority_config.json --token $(cat token_nvgpu.jwt)
+$ trustauthority-cli verify --config ./trustauthority_config.json --token $(cat token_nvgpu.jwt)
 Token is valid and issued by Intel Trust Authority hosted at  https://portal.eu.trustauthority.intel.com
 ```
 
@@ -517,12 +364,101 @@ $ nvidia-smi conf-compute --query-conf-compute
     CC GPUs Ready State        : Ready
 ```
 :::
+
+### Workload
+
+The BCN20000 training example [used in benchmarking](#sec-exp-exp-bench-workloads) was chosen as a representative sensitive data workload.
+It is a reasonably complicated machine learning problem, training an image classification model.
+The dataset, is public, but consists of images of skin lesions making it a good analogue to sensitive medical imaging data.
+
+#### Data Movement
+
+The data set was copied to the TEE from a Turing managed device using [rsync](https://rsync.samba.org/).
+The data is copied over SSH, and so is encrypted, protecting the data against interception.
+
+```console
+$ rsync -az --info=progress2 bcn_20k <user>@<tee>:~/
+```
+
+#### Code and Dependencies
+
+The [BCN 20000 project](https://github.com/imatge-upc/BCN20000/tree/main) was cloned using git,
+
+```console
+$ git clone https://github.com/imatge-upc/BCN20000.git
+```
+
+In order to support the more recent Python and CUDA versions on the TEE relative to those in the BCN 20000 publication, exact versions were removed from the requirements file,
+
+```none
+# requirement.txt
+torch
+numpy
+torchvision
+pandas
+scikit-learn
+tqdm
+opencv-python
+wandb
+```
+
+```console
+$ python3 -m venv ./venv
+$ source ./venv/bin/activate
+$ pip install -r requirements.txt
+```
+
+::::{dropdown} Python Depenedencies
+:::{literalinclude} freeze.txt
+:filename: false
+:::
+::::
+
+#### Training
+
+Training was conducted using the example script and data split in the [BCN 20000 repository](https://github.com/imatge-upc/BCN20000/tree/main).
+Training was started from the [ResNet-50](https://huggingface.co/microsoft/resnet-50) model using the default learning and regularisation rates.
+
+```console
+$ python ./main_cval.py --train_csv ./ --data_dir ./bcn_20k/ --model_name res50
+```
+
+::::{dropdown} Training Log
+:::{literalinclude} log.txt
+:filename: false
+:::
+::::
+
+#### Results
+
+[](#tab-results) shows the loss and validation for the final set of weights for each of the five data splits.
+Each case indicates overfitting as the accuracy for the training data is significantly higher than the accuracy for the validation data.
+
+:::{table} Training results for each split of the BCN 20000 data set showing loss and accuracy for the training and validation data.
+:label: tab-results
+| split | epochs | training loss | training accuracy | validation loss | validation accuracy |
+|-------|--------|---------------|-------------------|-----------------|---------------------|
+| 0     | 63     | 0.3069        | 0.902             | 0.7275          | 0.729               |
+| 1     | 73     | 0.3067        | 0.905             | 0.6381          | 0.772               |
+| 2     | 77     | 0.2683        | 0.919             | 0.7367          | 0.764               |
+| 3     | 47     | 0.331         | 0.887             | 0.8313          | 0.675               |
+| 4     | 81     | 0.2649        | 0.918             | 0.7043          | 0.759               |
+:::
+
+The resulting model weights were copied back to the Turing managed device using rsync,
+
+```console
+$ rsync -az --info=progress2 <user>@<tee>:~/BCN20000/saved_models ./
+```
+
+These weights could then be used for inference inside a TRE, or be sent for output checking to be considered for public release.
+
 ### Conclusions
 
 The trial of using a remote TEE as part of a TRE was mostly successful.
 In particular, we found that with modern hardware provisioning CVMs is viable for a typical research organisation of HPC provider.
 Furthermore, with compatible hardware, we are able to use GPUs within CVMs enabling modern data science and AI workloads.
-There is a measurable [loss of performance](sec-exp-exp-bench-results), strongly dependent on the workload but typically less than 2x in our tests.
+There is a measurable [loss of performance](#sec-exp-exp-bench-results), strongly dependent on the workload but typically less than 2x in our tests.
 This is likely an acceptable compromise for TREs considering TEEs enable strong guarantees of confidentiality from the host and efficient sharing of high performance compute resources between organisations.
 
 However, there were some shortcomings in our approach.

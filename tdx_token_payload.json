@@ -1,0 +1,71 @@
+{
+  "appraisal": {
+    "method": "default",
+    "ver": 2
+  },
+  "eat_profile": "https://portal.eu.trustauthority.intel.com/eat_profile.html",
+  "intuse": "generic",
+  "tdx": {
+    "attester_tcb_date": "2026-08-12T00:00:00Z",
+    "attester_tcb_status": "UpToDate",
+    "attester_type": "TDX",
+    "cvm_compliance_status": "not_provided",
+    "dbgstat": "disabled",
+    "pce_svn": 13,
+    "platform_instance_id": "6e80a4c3ae37e4d03025eaafcc836b44",
+    "sgx_tcb_comp_svn": "08080202070100020000000000000000",
+    "tdx_collateral": {
+      "fmspc": "10A06D000000",
+      "qeidcerthash": "c550544e4442d9be583a5eddd48df8ba0149ddeef40efd3737ebe0f885dc3711",
+      "qeidcrlhash": "a275a88576a9d9d8a514f03e4d588cedf4f1453176ab00e1ba60509ab9d49133",
+      "qeidhash": "a2a73a4ad82e20dace706fef11b58352daa7e2511173b5a5804105f03a7b69c7",
+      "quotehash": "75274638b7e3ced5f6b6981a966c2290fb0cdf5fc9ca79b46cac23b17705c5c8",
+      "tcbevaluationdatanumber": 22,
+      "tcbinfocerthash": "c550544e4442d9be583a5eddd48df8ba0149ddeef40efd3737ebe0f885dc3711",
+      "tcbinfocrlhash": "a275a88576a9d9d8a514f03e4d588cedf4f1453176ab00e1ba60509ab9d49133",
+      "tcbinfohash": "ffb86b24d862198f618ede4bc4a792b4bc5a9e6830656c6be564d7820fefc6f5"
+    },
+    "tdx_is_debuggable": false,
+    "tdx_is_migratable": false,
+    "tdx_mrconfigid": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+    "tdx_mrowner": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+    "tdx_mrownerconfig": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+    "tdx_mrseam": "eddfa0c1750b39ba6c9b039c579a5039baea307f8290fc5e3636d70e6001749dc95a368b9d8a9c50c84d1c22b5642d3c",
+    "tdx_mrsignerseam": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+    "tdx_mrtd": "4f7892c975e29e8df91d869bc3f0f9f9f8fd59e5b6b9d2e5d99b8a0fc8755af3496f8fcc2074e9f4f6119c1b04bf737b",
+    "tdx_report_data": "044a0e6370ca5970abf93fb1b9af138cb4ade0359b535377b4f8220a48e3809707d97eef920196862c1ca01fd6e1ccdb63a7f8dd04dc17c46fe4174c81dc4402",
+    "tdx_rtmr0": "f8afefbf148d2415edef77a8ec803985835094e1b462eca38a955aaccb59f98360f68c02ae33601f7dac3418c6059a09",
+    "tdx_rtmr1": "9724bbc5e50b40b4c8870d27211d7214baf61b3f1ecc85130e41b7e45b896dea26adf32c57b26acc561d6867a6acfb0c",
+    "tdx_rtmr2": "caddf090df297b645811c881124dad3d6403a07574cb5dfb0974f383d5c1232293d59be533414eb6ca592c5b6f8d61ea",
+    "tdx_rtmr3": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+    "tdx_seam_attributes": "0000000000000000",
+    "tdx_seamsvn": 777,
+    "tdx_td_attributes": "0000001000000000",
+    "tdx_td_attributes_debug": false,
+    "tdx_td_attributes_key_locker": false,
+    "tdx_td_attributes_migratable": false,
+    "tdx_td_attributes_perfmon": false,
+    "tdx_td_attributes_protection_keys": false,
+    "tdx_td_attributes_septve_disable": true,
+    "tdx_tee_tcb_svn": "09030800000000000000000000000000",
+    "tdx_xfam": "e702060000000000",
+    "verifier_nonce": {
+      "iat": "MjAyNi0xMi0xNCAxMToyMzowMSArMDAwMCBVVEM=",
+      "signature": "XrgHc/guagHJgJzem87ReEt1A35E2OI92C4gi2GvIlxpoCUGL2jYa6kWmFP5wriV+UXdfy2Xb58mMUv1AEQH7z5irw0xTGmfg3/6g5eQENx0UGBfMWDb80j0r1Xu/btUDlexEaHCaLq2TovAdaVjfcRyFkUI44QtEg62LFNYg4EVWv45wPagMl2uxzs3HBObgu+KXzclETAnsKdZfh6ljqPXKmiFwBW8/kFfkmFRRQdbpJ7+7YVHhfYY2blRCSkWNmGsSz6FUhomqhj0fGg1wN4gSSRabJVgMDMmJmia2eo6dJOAsSTwG5xi/hshEIJ4ixHdJonAwKPhSBskz1qpILWseZ64p52OkzXru7oGNIeNXfs8cnQz/EOfbJt3PN/iD7rK1Tl8LEXh0O3dYXHxn+llkG3sY5wXIGHUOyQiV3NbvvEoijQWmUeJ86xhmUxRZyU9VLo0gJdTAklG4WIzH7Yz666JsA0st56Xpaluq+r0w+vPL5TUVNAM2KNs1T8j",
+      "val": "cWE0c3hQNnJHRGR4czVTYVZDNWJETEZjYW5UTHJSanF1QTJSS2Q4RmsydHptdUFLY1pjT2NkUjNPcGMwN2VzTjZkSjZpN1lmM2doL0w4RzBQemltV1E9PQ=="
+    }
+  },
+  "ver": "2.0.0",
+  "verifier_instance_ids": [
+    "3bc4ee70-1539-4ec4-96be-b536311256f5",
+    "f4fff80e-c49c-4e6e-83fd-2f2511f620d1",
+    "7ed413bb-3edd-4142-90da-5fdce8db5996",
+    "ece96ff9-9ca7-42f3-8df4-3c04a8352c9c",
+    "ec9a8b13-f9b5-404d-90b3-5371042da4c1"
+  ],
+  "exp": 1797247681,
+  "jti": "033773f4-be00-4c7e-9d66-6e1280ea8fe9",
+  "iat": 1797247381,
+  "iss": "https://portal.eu.trustauthority.intel.com",
+  "nbf": 1797247381
+}
