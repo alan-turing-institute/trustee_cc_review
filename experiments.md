@@ -87,56 +87,52 @@ Example instructions for enabling TDX in QEMU/KVM,
 
 ### Guest Memory Access from Host
 
-The memory of a non-confidential virtual machine is by default accessible by the host operating system. We have shown that a confidential virtual machine blocks the access by encrypting the guest's memory from the host.
+The memory of a non-confidential virtual machine is by default accessible by the host operating system.
+We have shown that a confidential virtual machine blocks the access by encrypting the guest's memory from the host.
 
-This can be demonstrated by injecting a marker string into the VMs memory by e.g. declaring a variable in the python interpreter **on the VM**
+This can be demonstrated by injecting a marker string into the VMs memory, for example,  by declaring a variable in the python interpreter on the guest.
+
+We attempted to read the memory of our confidential and non-confidential guests.
+Each guest has a monitoring socket that is assigned in the `qemu` launch command by a flag,
+
+```console
+$ qemu-system-x86-64
+…
+-monitor unix:/tmp/gpuA-monitor.sock,server,nowait
+…
+```
+
+We injected a unique marker string into each VMs memory through the `python` interpreter,
+
 ```python
-a = 'SECRET_MARKER_STRING'
+>>> import time;str = 'MARKER_STRING_14DEC';time.sleep(3600)
 ```
-**On the host**, we then connect to the unix monitor socket by
+
+and used the monitor socket to dump each VM's memory to file,
+
 ```console
-$ socat - UNIX_CONNECT:/path/to/monitor.sock
-```
-and dump the memory of the VM into a file
-```console
-$ dump-guest-memory <dump_filename>
-```
-This results in a binary file we can search through for the marker string e.g.
-```console
-$ grep -ao SECRET_MARKER_STRING <dump_filename>
+$ echo "dump-guest-memory /path/to/guest_memory.elf" | socat - UNIX-CONNECT:/tmp/gpuA-monitor.sock
 ```
 
 #### Results
 
-We attempted to read the memory of our confidential and non-confidential guest virtual machines on the Airy system. Each guest has a monitoring socket that is assigned in the `qemu` launch command by a flag
-```console
--monitor unix:/tmp/gpuA-monitor.sock,server,nowait
-```
-We injected a unique marker string into each VMs memory through the `python` interpreter
-```python
->>> import time;str = 'MARKER_STRING_14DEC';time.sleep(3600)
-```
-and used the monitor socket to dump each VM's memory to file, as described above.
-```console
-echo "dump-guest-memory /path/to/guest_memory.elf" | socat - UNIX-CONNECT:/tmp/gpuA-monitor.sock
-```
-##### Non-Confidential VM
+Using `grep` with the `-c` option counts the occurrences of the marker string in the memory dump.
+
+For the non-confidential VM,
 
 ```console
 $ grep -aoc MARKER_STRING_14DEC notdx_guest_memory.elf
-$ 27
+27
 ```
 
-##### Confidential VM
+And for the confidential VM,
 
 ```console
 $ grep -aoc MARKER_STRING_14DEC tdx_guest_memory.elf
-$ 0
+0
 ```
 
-The `-c` option to `grep` counts the occurrences of the marker string in the memory dump.
-
-It should be noted that only the VM's RAM is protected by TDX. Anything that leaves the VM's private memory unencrypted is visible to the host. That includes data cached into the filesystem by e.g. the `python` interpreter writing into `.python_history`.
+confirming that the marker string cannot be read in plaintext.
 
 ### Performance Benchmarking
 
