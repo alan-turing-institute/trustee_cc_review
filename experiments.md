@@ -6,6 +6,8 @@ authors:
   - name: Tuomas Koskela
     orcid: 0000-0002-5813-6539
   - name: James Legg
+  - name: Jim Madge
+    orcid: 0000-0001-6044-164X
 license: CC-BY-4.0
 keywords:
   - confidential computing
