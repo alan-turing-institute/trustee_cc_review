@@ -26,10 +26,41 @@ abbreviations:
 ## System Overview
 
 We use a system "Airy" hosted in UCL ARC's "Contender" testbed [@arc-contender].
-The system has a Intel Xeon 6517P Grantie Rapids CPU with full support for both Intel SGX and TDX security extensions.
-It has four Nvidia RTX PRO 6000 Blackwell Server Edition GPUs, connected via a PCIe bridge.
+The system is a HPE ProLiant DL380a Gen12 server with two Intel Xeon 6517P Granite Rapids CPUs with 16 cores each and 256 GB total memory, and full support for both Intel SGX and TDX security extensions.
+It has four Nvidia RTX PRO 6000 Blackwell Server Edition GPUs, connected by PCIe switches with two GPUs per CPU socket. Each GPU is in its own IOMMU group and can be passed through to a VM on its own.
 
 ## Hardware Setup
+
+The Airy host was running AlmaLinux 10.2 with kernel version 6.12.0 EL10.2.
+The virtualisation is done with libvirt 11.10.0 and QEMU/KVM 10.1.0.
+The host NVIDIA driver was open driver 615.71.10 with CUDA 13.4. We found [not all NVIDIA driver versions have support for confidential computing](https://docs.nvidia.com/attestation/advanced-documentation/latest/attestation-troubleshooting-guide/attestation_troubleshooting_guide_common.html). The supporting drivers are listed at https://rim.attestation.nvidia.com/v1/rim/ids under the label `NV_GPU_CC_DRIVER`. Care must be taken in choosing which driver version to install.
+
+### Attestation Services
+
+The Confidential Guest uses attestation services running on the host to turn the TDX report into a signed quote for CPU attestation (#sec-cpu-attestation). Two services were set up on the Airy host following [Intel's TDX Enabling Guide](https://cc-enabling.trustedservices.intel.com/intel-tdx-enabling-guide/02/infrastructure_setup/).
+
+1. PCCS (Provisioning Certificate Caching Service) keeps a local cache of Intel's certificates and related data, which the quote service needs to build a CPU attestation quote.
+    It is enabled at boot and listens on the default port, so only processes on the host can reach it.
+    An API subscription key from Intel's Provisioning Certificate Service was required to setup and configure PCCS.
+
+1. QGS (Quote Generation Service) opens a socket in `/var/run/tdx-qgs/qgs.socket` and the TDX launch script connects the guest to this socket.
+    A quote requested inside the guest goes through QEMU to QGS, which signs it using an attestation key certificied by a certificate fetched from PCCS.
+
+### Enabling CPU Confidential Computing mode
+
+Confidential computing mode was enabled by switching on TDX in the server's BIOS. On boot the firmware loads Intel's TDX module. The AlmaLinux 10.2 kernel then boots with `kvm_intel.tdx=Y` and starts the TDX module.
+
+The relevant settings in the HPE BIOS were:
+
+- TDX and SEAM `on`
+- TDX keys 32 (TME-MT keys 31)
+- SGX `on` with a 2 GB PRMRR
+- TXT `off`
+- Secure Boot `off`
+
+### Enabling GPU Confidential Computing mode
+
+Once TDX was enabled, the GPU CC mode was switched on from the host with the [`nvidia_gpu_tools.py`](https://github.com/NVIDIA/gpu-admin-tools/blob/main/nvidia_gpu_tools.py) script found in the public [NVIDIA gpu-admin-tools repository](https://github.com/NVIDIA/gpu-admin-tools) on GitHub. The CC mode is set by the host, but the GPU must be set into the ready state by the guest, once the attestation is complete (#sec-gpu-attestation).
 
 (sec-exp-guests)=
 ## Confidential and Non-Confidential Guests
@@ -244,6 +275,7 @@ The [Trust Authority CLI](https://github.com/intel/trustauthority-client-for-go/
 ```
 :::
 
+(sec-cpu-attestation)=
 #### CPU Attestation
 
 An attestation report (with a fresh collection of attention evidence) was requested with the command,
@@ -277,6 +309,7 @@ For example, we can confirm in [the example report](#code-tdx-attestation-report
 The report claims can be taken and appraised against a {term}`relying party's <relying party>` attestation policy.
 For the purpose of this experiment we will say the appraisal was successful, and the CVM is now trusted.
 
+(sec-gpu-attestation)=
 #### GPU Attestation and Integration
 
 With the CPU trusted, it is now possible to check whether the GPU is ready for confidential computing.
