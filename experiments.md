@@ -25,7 +25,7 @@ abbreviations:
 
 ## System Overview
 
-We use a system "Airy" hosted in UCL ARC's "Contender" testbed [@arc-contender].
+We use a system "Airy" hosted in UCL ARC's ["Contender" testbed](https://www.ucl.ac.uk/research-innovation/advanced-research-computing/platforms-and-services/here-now-new-platforms).
 The system is a HPE ProLiant DL380a Gen12 server with two Intel Xeon 6517P Granite Rapids CPUs with 16 cores each and 256 GB total memory, and full support for both Intel SGX and TDX security extensions.
 It has four Nvidia RTX PRO 6000 Blackwell Server Edition GPUs, connected by PCIe switches with two GPUs per CPU socket. Each GPU is in its own IOMMU group and can be passed through to a VM on its own.
 
@@ -33,7 +33,7 @@ It has four Nvidia RTX PRO 6000 Blackwell Server Edition GPUs, connected by PCIe
 
 The Airy host was running AlmaLinux 10.2 with kernel version 6.12.0 EL10.2.
 The virtualisation is done with libvirt 11.10.0 and QEMU/KVM 10.1.0.
-The host NVIDIA driver was open driver 615.71.10 with CUDA 13.4. We found [not all NVIDIA driver versions have support for confidential computing](https://docs.nvidia.com/attestation/advanced-documentation/latest/attestation-troubleshooting-guide/attestation_troubleshooting_guide_common.html). The supporting drivers are listed at https://rim.attestation.nvidia.com/v1/rim/ids under the label `NV_GPU_CC_DRIVER`. Care must be taken in choosing which driver version to install.
+The host NVIDIA driver was open driver 615.71.10 with CUDA 13.4. We found [not all NVIDIA driver versions have support for confidential computing](https://docs.nvidia.com/attestation/advanced-documentation/latest/attestation-troubleshooting-guide/attestation_troubleshooting_guide_common.html). The supporting drivers are listed at [rim.attestation.nvidia.com](https://rim.attestation.nvidia.com/v1/rim/ids) under the label `NV_GPU_CC_DRIVER`. Care must be taken in choosing which driver version to install.
 
 ### Attestation Services
 
