@@ -1,0 +1,44 @@
+$ hatch run verification -v -p demo_policy.rego k8s
+INFO cluster.py fetch_reports "guest-attest pod aks-cvmpool-28926071-vmss000000 on node guest-attest-2bjtt found in namespace kube-system"
+"
+INFO cluster.py fetch_reports "guest-attest pod aks-cvmpool-28926071-vmss000005 on node guest-attest-bvxtm found in namespace kube-system"
+"
+INFO cluster.py fetch_reports "guest-attest pod aks-cvmpool-28926071-vmss000004 on node guest-attest-n2wcn found in namespace kube-system"
+"
+INFO main.py appraise_k8s "Appraising attestation reports"
+INFO main.py appraise_k8s "Considering report from node: aks-cvmpool-28926071-vmss000000"
+WARNING verification.py verify_signature "Warning, the token could not be verified for the following reason: Signature has expired"
+WARNING main.py appraise_k8s "Token failed to verify"
+INFO cluster.py taint "adding taint 'FailedAttestation' to node aks-cvmpool-28926071-vmss000000"
+DEBUG cluster.py taint "current taints: [{
+   'effect': 'PreferNoSchedule',
+   'key': 'my-taint',
+   'time_added': None,
+   'value': None
+  }]"
+DEBUG cluster.py taint "new taints: [{
+   'effect': 'PreferNoSchedule',
+   'key': 'my-taint',
+   'time_added': None,
+   'value': None
+  },
+  {
+   'key': 'FailedAttestation',
+   'effect': 'NoSchedule'
+  }]"
+INFO main.py appraise_k8s "Considering report from node: aks-cvmpool-28926071-vmss000005"
+INFO main.py appraise_k8s "Token passes policy"
+INFO cluster.py remove_taint "removing taint 'FailedAttestation' from node aks-cvmpool-28926071-vmss000005"
+DEBUG cluster.py remove_taint "current taints: None"
+DEBUG cluster.py remove_taint "new taints: None"
+INFO main.py appraise_k8s "Considering report from node: aks-cvmpool-28926071-vmss000004"
+INFO main.py appraise_k8s "Token passes policy"
+INFO cluster.py remove_taint "removing taint 'FailedAttestation' from node aks-cvmpool-28926071-vmss000004"
+DEBUG cluster.py remove_taint "current taints: [{
+   'effect': 'NoSchedule',
+   'key': 'FailedAttestation',
+   'time_added': None,
+   'value': None
+  }]"
+DEBUG cluster.py remove_taint "new taints: []"
+INFO main.py appraise_k8s "Checking for CVM nodes with no attestation client"

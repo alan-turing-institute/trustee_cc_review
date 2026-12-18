@@ -1,0 +1,30 @@
+$ hatch run verification -v -p demo_policy.rego k8s
+INFO cluster.py fetch_reports "guest-attest pod aks-cvmpool-28926071-vmss000000 on node guest-attest-2bjtt found in namespace kube-system"
+INFO cluster.py fetch_reports "guest-attest pod aks-cvmpool-28926071-vmss00004 on node guest-attest-qdgj6 found in namespace kube-system"
+INFO main.py appraise_k8s "Appraising attestation reports"
+INFO main.py appraise_k8s "Considering report from node: aks-cvmpool-28926071-vmss000000"
+INFO main.py appraise_k8s "Token passes policy"
+INFO cluster.py remove_taint "removing taint 'FailedAttestation' from node aks-cvmpool-28926071-vmss000000"
+DEBUG connectionpool.py _make_request "https://cvmdemo-cvmk8s-36cfe1-zufrinvi.hcp.westeurope.azmk8s.io:443 "GET /api/v1/nodes?fieldSelector=metadata.name%3Daks-cvmpool-28926071-vmss000000 HTTP/1.1" 200 None"
+DEBUG cluster.py remove_taint "current taints: [{
+   'effect': 'PreferNoSchedule',
+   'key': 'my-taint',
+   'time_added': None,
+   'value': None
+  }]"
+DEBUG cluster.py remove_taint "new taints: [{
+   'effect': 'PreferNoSchedule',
+   'key': 'my-taint',
+   'time_added': None,
+   'value': None
+  }]"
+INFO main.py appraise_k8s "Considering report from node: aks-cvmpool-28926071-vmss00004"
+INFO main.py appraise_k8s "Token fails policies with the following violations"
+INFO main.py appraise_k8s "Invalid chipid"
+INFO cluster.py taint "adding taint 'FailedAttestation' to node aks-cvmpool-28926071-vmss00004"
+DEBUG cluster.py taint "current taints: None"
+DEBUG cluster.py taint "new taints: [{
+    'key': 'FailedAttestation',
+    'effect': 'NoSchedule'
+  }]"
+INFO main.py appraise_k8s "Checking for CVM nodes with no attestation client"

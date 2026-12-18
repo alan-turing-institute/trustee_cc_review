@@ -86,90 +86,21 @@ State, vm 0 has taint "my-taint"
 Result, vm 0 has "FailedAttestation" taint added, but my-taint left unchanged
         vm 4 has "FailedAttestation" taint removed
 
-:::{code} console
-:label: code-demonstration-1
+:::{literalinclude} poc_eviction.txt
+:filename: false
+:label: code-demonstration-eviction
 :linenos:
 :emphasize-lines: 11-28, 30-33, 36-44
-$ hatch run verification -v -p demo_policy.rego k8s
-INFO cluster.py fetch_reports "guest-attest pod aks-cvmpool-28926071-vmss000000 on node guest-attest-2bjtt found in namespace kube-system"
-"
-INFO cluster.py fetch_reports "guest-attest pod aks-cvmpool-28926071-vmss000005 on node guest-attest-bvxtm found in namespace kube-system"
-"
-INFO cluster.py fetch_reports "guest-attest pod aks-cvmpool-28926071-vmss000004 on node guest-attest-n2wcn found in namespace kube-system"
-"
-INFO main.py appraise_k8s "Appraising attestation reports"
-INFO main.py appraise_k8s "Considering report from node: aks-cvmpool-28926071-vmss000000"
-WARNING verification.py verify_signature "Warning, the token could not be verified for the following reason: Signature has expired"
-WARNING main.py appraise_k8s "Token failed to verify"
-INFO cluster.py taint "adding taint 'FailedAttestation' to node aks-cvmpool-28926071-vmss000000"
-DEBUG cluster.py taint "current taints: [{
-   'effect': 'PreferNoSchedule',
-   'key': 'my-taint',
-   'time_added': None,
-   'value': None
-  }]"
-DEBUG cluster.py taint "new taints: [{
-   'effect': 'PreferNoSchedule',
-   'key': 'my-taint',
-   'time_added': None,
-   'value': None
-  },
-  {
-   'key': 'FailedAttestation',
-   'effect': 'NoSchedule'
-  }]"
-INFO main.py appraise_k8s "Considering report from node: aks-cvmpool-28926071-vmss000005"
-INFO main.py appraise_k8s "Token passes policy"
-INFO cluster.py remove_taint "removing taint 'FailedAttestation' from node aks-cvmpool-28926071-vmss000005"
-DEBUG cluster.py remove_taint "current taints: None"
-DEBUG cluster.py remove_taint "new taints: None"
-INFO main.py appraise_k8s "Considering report from node: aks-cvmpool-28926071-vmss000004"
-INFO main.py appraise_k8s "Token passes policy"
-INFO cluster.py remove_taint "removing taint 'FailedAttestation' from node aks-cvmpool-28926071-vmss000004"
-DEBUG cluster.py remove_taint "current taints: [{
-   'effect': 'NoSchedule',
-   'key': 'FailedAttestation',
-   'time_added': None,
-   'value': None
-  }]"
-DEBUG cluster.py remove_taint "new taints: []"
-INFO main.py appraise_k8s "Checking for CVM nodes with no attestation client"
 :::
 
 New report, on vm 0, signature is not expired
 tain is removed
 
-:::{code} console
-:label: code-demonstration-2
+:::{literalinclude} ./poc_restoration.txt
+:filename: false
+:label: code-demonstration-restoration
 :linenos:
 :emphasize-lines: 7-26
-$ hatch run verification -v -p demo_policy.rego k8s
-INFO cluster.py fetch_reports "guest-attest pod aks-cvmpool-28926071-vmss000000 on node guest-attest-2bjtt found in namespace kube-system"
-INFO cluster.py fetch_reports "guest-attest pod aks-cvmpool-28926071-vmss000005 on node guest-attest-bvxtm found in namespace kube-system"
-INFO cluster.py fetch_reports "guest-attest pod aks-cvmpool-28926071-vmss000004 on node guest-attest-n2wcn found in namespace kube-system"
-INFO main.py appraise_k8s "Appraising attestation reports"
-INFO main.py appraise_k8s "Considering report from node: aks-cvmpool-28926071-vmss000000"
-INFO main.py appraise_k8s "Token passes policy"
-INFO cluster.py remove_taint "removing taint 'FailedAttestation' from node aks-cvmpool-28926071-vmss000000"
-DEBUG cluster.py remove_taint "current taints: [{
-   'effect': 'PreferNoSchedule',
-   'key': 'my-taint',
-   'time_added': None,
-   'value': None
-  },
-  {
-   'effect': 'NoSchedule',
-   'key': 'FailedAttestation',
-   'time_added': None,
-   'value': None
-  }]"
-DEBUG cluster.py remove_taint "new taints: [{
-   'effect': 'PreferNoSchedule',
-   'key': 'my-taint',
-   'time_added': None,
-   'value': None
-  }]"
-…
 :::
 
 (sec-poc-demonstration-policy)=
@@ -181,40 +112,11 @@ chipid must match particular values (for example a known compromised piece of ha
 One node does not comply and the taint is added, the other is left alone.
 Shows appraisal failing (in addition to signature failing)
 
-:::{code} console
-:label: code-demonstration-3
+:::{literalinclude} ./poc_policy.txt
+:filename: false
+:label: code-demonstration-policy
 :linenos:
 :emphasize-lines: 22-29
-$ hatch run verification -v -p demo_policy.rego k8s
-INFO cluster.py fetch_reports "guest-attest pod aks-cvmpool-28926071-vmss000000 on node guest-attest-2bjtt found in namespace kube-system"
-INFO cluster.py fetch_reports "guest-attest pod aks-cvmpool-28926071-vmss00004 on node guest-attest-qdgj6 found in namespace kube-system"
-INFO main.py appraise_k8s "Appraising attestation reports"
-INFO main.py appraise_k8s "Considering report from node: aks-cvmpool-28926071-vmss000000"
-INFO main.py appraise_k8s "Token passes policy"
-INFO cluster.py remove_taint "removing taint 'FailedAttestation' from node aks-cvmpool-28926071-vmss000000"
-DEBUG connectionpool.py _make_request "https://cvmdemo-cvmk8s-36cfe1-zufrinvi.hcp.westeurope.azmk8s.io:443 "GET /api/v1/nodes?fieldSelector=metadata.name%3Daks-cvmpool-28926071-vmss000000 HTTP/1.1" 200 None"
-DEBUG cluster.py remove_taint "current taints: [{
-   'effect': 'PreferNoSchedule',
-   'key': 'my-taint',
-   'time_added': None,
-   'value': None
-  }]"
-DEBUG cluster.py remove_taint "new taints: [{
-   'effect': 'PreferNoSchedule',
-   'key': 'my-taint',
-   'time_added': None,
-   'value': None
-  }]"
-INFO main.py appraise_k8s "Considering report from node: aks-cvmpool-28926071-vmss00004"
-INFO main.py appraise_k8s "Token fails policies with the following violations"
-INFO main.py appraise_k8s "Invalid chipid"
-INFO cluster.py taint "adding taint 'FailedAttestation' to node aks-cvmpool-28926071-vmss00004"
-DEBUG cluster.py taint "current taints: None"
-DEBUG cluster.py taint "new taints: [{
-    'key': 'FailedAttestation',
-    'effect': 'NoSchedule'
-  }]"
-INFO main.py appraise_k8s "Checking for CVM nodes with no attestation client"
 :::
 
 (sec-poc-discussion)=
