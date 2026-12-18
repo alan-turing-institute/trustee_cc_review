@@ -37,14 +37,33 @@ We also decided to use Kubernetes as the target for our TEEs for TREs demonstrat
 (sec-poc-approach)=
 ## Approach
 
-- Nodes RATS
-- Periodic inspection
-- Rejection/integration based on appraisal
+A [Kuberenetes cluster](https://kubernetes.io/docs/concepts/architecture/) is formed of nodes (physical or virtual machines), which have a container runtime, able to launching containers for the cluster.
+The smallest unit of compute scheduled by Kubernetes is a pod, which consists of one or more containers.
+One or more nodes in the cluster form the clusters [control plane](https://kubernetes.io/docs/concepts/architecture/#control-plane-components).
+The control plane runs services for the entire cluster including an API server, database and the pod scheduler.
+Every node also runs [kubelet](https://kubernetes.io/docs/reference/command-line-tools-reference/kubelet/); the agent which coordinates with the cluster's control plane to ensure pods are running.
 
-- Note on CoCo
-- Long term, perhaps the best approach
-- However,
-  - Workload-focused approach may not be best fit for current TRE designs with "heavy" and long-lived pods
+Our approach was to enroll TEEs as nodes in a Kubernetes cluster that are not part of the control plane.
+Each TEE is therefore has a container runtime and an instance of kublet, and is able to run pods when instructed by the Kubernetes control plane.
+A [remote attestation](#sec-cc-tees-rats) process can be run on each confidential node.
+The attestation reports can be compared to the {term}`relying party's <relying party>` attestation policy and nodes that fail appraisal can be prevented from running pods.
+
+Our approach could be called "node-centric", where we use a TEE for each node in the cluster.
+This is a simple and efficient approach.
+Each TEE only needs to be deployed once and enrolled in the cluster, and each TEE can run multiple pods.
+However, there are security downsides.
+The [size of the TCB is larger than it needs to be](#tip-tcb) including kubelet and the container runtime.
+Vulnerabilities in the Kubernetes implementation could therefore compromise the security of the TEE.
+
+:::{seealso}
+Another approach is the ["pod-centric" approach implemented in the Confidenitial Containers project](https://confidentialcontainers.org/docs/architecture/design-overview/)
+Here, the container runtime runs each pod in its own, on-demand, TEE (_i.e._ not on the same node as the container runtime).
+The TCB is significantly smaller container just a minimal operating system cable of running a pod, and not kublet.
+Pods are also more strongly isolated from each other.
+
+This approach is more complex to implement and less well suited to the large, long-running pods we expect to see in TREs.
+We therefore chose to consider a node-centric design.
+:::
 
 (sec-poc-implementation)=
 ## Implementation

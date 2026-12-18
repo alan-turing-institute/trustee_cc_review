@@ -193,6 +193,7 @@ If the signature is verified, and the hardware vendor is trusted, the claims are
 
 [^firmware-microcode]: In principle this also includes firmware and microcode, which may be modified after manufacture. The versions and integrity of firmware and microcode should therefore be verified as part of attestation.
 
+(sec-cc-tees-rats)=
 ### Remote Attestation
 
 It is not feasible for most organisations to review attestation evidence themselves, due to the complex and technical nature of the evidence [@ccc-attestation].
