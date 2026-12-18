@@ -9,13 +9,30 @@ license: CC-BY-4.0
 keywords:
     - confidential computing
     - trusted execution environments
+abbreviations:
+  IAC: Infrastructure as Code
 ---
 
 (sec-poc-introduction)=
 ## Kubernetes-based TREs
 
-- DARE work
-- advantages
+[Kubernetes](https://kubernetes.io/) is an open source system for managing container-based applications.
+It sets out a specification for declaring groups of containers, their network connections, data mounts, host access permissions and so on.
+Particularly well suited to cloud applications, Kubernetes scaling of applications and controlled rollout (and rollback) of updates.
+
+Many TRE builders are using Kubernetes as a platform to develop individual TRE components or large parts of their TRE infrastructure.
+In particular the projects funded through [DARE's TREvolution programme](https://dareuk.org.uk/trevolution/) have mostly aligned on Kubernetes as a target platform.
+
+Building on Kubernetes has a number of advantages to building on bare metal or for a particular cloud target (for example with native APIs or IAC).
+There are many Kubernetes implementations, meaning it can be run on a large number of platforms.
+Kubernetes can be installed on bare-metal and virtual machines, or a more managed kubernetes instance may be offered by a cloud provider, often featuring integrations with other cloud components such as firewalls and secrets.
+
+Kubernetes components are very portable and will generally run on any Kubernetes implementation.
+An application developed for Kubernetes is therefore easier to share than an application built on bare metal or for a particular cloud.
+Resolving incompatibilities, for example because of implementations having different storage classes, is usually straight forward as all specification is plain text.
+
+Building on Kubernetes therefore supports making open, modular and cross-platform TRE components.
+We also decided to use Kubernetes as the target for our TEEs for TREs demonstration.
 
 (sec-poc-approach)=
 ## Approach
