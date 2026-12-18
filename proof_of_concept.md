@@ -11,6 +11,7 @@ keywords:
     - trusted execution environments
 abbreviations:
   IAC: Infrastructure as Code
+  AKS: Azure Kubernetes Service
 ---
 
 (sec-poc-introduction)=
@@ -68,45 +69,68 @@ We therefore chose to consider a node-centric design.
 (sec-poc-implementation)=
 ## Implementation
 
-- https://github.com/alan-turing-institute/FRIDGE-attestation
+The proof of concept code was based around the [Azure Kubernetes Service](https://learn.microsoft.com/en-us/azure/aks/).
+The code is hosted [on GitHub](https://github.com/alan-turing-institute/FRIDGE-attestation).
 
-- Azure K8s
-- Guest Attest container
-  - Installs Azure Guest Attest, Rust package
-  - https://github.com/Azure/azure-guest-attestation-sdk
-  - Requires
-    - TPM access `/dev/tpm0` device mount
-    - Kernel security parameters, exposed on the filesystem `/sys/kernel/security` directory
-  - Entrypoint
-    - every 12h
-    - run guest-attest program using MAA as verifier (https://learn.microsoft.com/en-us/azure/attestation/)
-    - Writes
-    - Shell script to extract the attestation report, as a JWT token `result.jwt`
-    - https://github.com/alan-turing-institute/FRIDGE-attestation/blob/main/guest_configuration/container/write-feature.sh
-- Daemonset
-  - Provisions a guest-attest pod on _every_ CVM node
-  - From label `kubernetes.azure.com/security-type: ConfidentialVM`
-  - Specifies mounts required for attestation
-  - Requires privileged access to the host
-    - When implementing in a TRE, most pods will likely be denied this kind of privilege. Namespaces could be used to allow this.
-- client app
-  - To be run in trusted area of TRE
-    - Trusted as this part of the TRE must be able to decide whether nodes are used or not.
-    - Bootstrapping problem here, you need a trusted area before accepting nodes into TRE
-  - Using Kubernetes API
-    - Identifies CVM nodes
-    - Fetches attestation reports (JWT) from each guest-attest pod
-    - For each report
-      - Verifies signature
-      - Appraises report against policy, written as a Rego policy
-      - Rego policy must return
-        - `allow` appraisal result
-        - `violation_count` number of policy violations
-        - `violations` list of violation messages
-    - If a report fails signature verification, or appraisal, the node is given a taint `FailedAttestation` with effect `NoSchedule`
-    - This ensures that pods will not be scheduled to these nodes, unless they explicitly tolerate that taint
-    - The guest-attest pod tolerates this taint, so it will continue to run
-    - Additionally, if a CVM node exists that does not have a guest-attest pod, it will be tainted
+### Guest Attest Container
+
+To generate an attestation report for each confidential node, a [container image](https://github.com/alan-turing-institute/FRIDGE-attestation/tree/main/guest_configuration/container) was built including the [Azure Guest Attest CLI](https://github.com/Azure/azure-guest-attestation-sdk). The CLI is able to gather evidence and interact with the [Azure attestation API](https://learn.microsoft.com/en-us/azure/attestation/) to request reports.
+
+In order to gather evidence from the host, the following [mounts must be made](https://github.com/alan-turing-institute/FRIDGE-attestation/blob/8aae707d0fffed52ccb8a66d31c702ab4be1d412/guest_configuration/container/run.sh#L4-L5) with read permissions,
+
+- The host's TPM _e.g._ `/dev/tpm0`
+- The host's kernel security parameters `/sys/kernel/security`
+
+The container must be run with privileged access to the host to access the TPM device.
+
+The [entrypoint](https://github.com/alan-turing-institute/FRIDGE-attestation/blob/8aae707d0fffed52ccb8a66d31c702ab4be1d412/guest_configuration/container/entrypoint.sh) requests a new attestation report every twelve hours, using [Microsoft Azure Attestation](https://learn.microsoft.com/en-us/azure/attestation/) as the {term}`verifier`.
+After the report is received a [shell script](https://github.com/alan-turing-institute/FRIDGE-attestation/blob/8aae707d0fffed52ccb8a66d31c702ab4be1d412/guest_configuration/container/write-feature.sh) is run which extracts the JWT from the CLI output and writes it to `result.jwt`.
+
+### Daemonset
+
+A Daemonset is a Kubernetes object which specifies a pod, or pods, to run on every node in a cluster.
+[A Daemonset was used](https://github.com/alan-turing-institute/FRIDGE-attestation/blob/8aae707d0fffed52ccb8a66d31c702ab4be1d412/guest_configuration/attest-daemonset.yaml) to ensure the guest attest container was run on every confidential node.
+If new confidential nodes are added to the cluster, an instance of the guest attest pod will automatically be created.
+
+A selector ensures that the guest attest pods [only run on confidential nodes](https://github.com/alan-turing-institute/FRIDGE-attestation/blob/8aae707d0fffed52ccb8a66d31c702ab4be1d412/guest_configuration/attest-daemonset.yaml#L20-L21).
+It restricts the daemonset to nodes with the label `kubernetes.azure.com/security-type: ConfidentialVM`, which is a label AKS applys to CVM nodes.
+The mounts required to gather attestation evidence are [also defined](https://github.com/alan-turing-institute/FRIDGE-attestation/blob/8aae707d0fffed52ccb8a66d31c702ab4be1d412/guest_configuration/attest-daemonset.yaml#L35-L43).
+
+The [elevated permissions](https://github.com/alan-turing-institute/FRIDGE-attestation/blob/8aae707d0fffed52ccb8a66d31c702ab4be1d412/guest_configuration/attest-daemonset.yaml#L33-L34) are also declared.
+Most pods will not require, and should not be allowed, this kind of privilege.
+Kubernetes [namespaces](https://kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/) could be used to separate the guest attest pod from unprivileged pods.
+
+With the Daemonset deployed, each confidential node requests an attestation report and writes the JWT to `result.jwt` periodically.
+
+### Client Application
+
+A [client application](https://github.com/alan-turing-institute/FRIDGE-attestation/tree/8aae707d0fffed52ccb8a66d31c702ab4be1d412/verification_app) was developed to appraise the attestation reports and enforce the {term}`relying party's <relying party>` policy.
+As this code makes decisions about which nodes to trust, it must be run in an existing, trusted part of the TRE.
+
+The application makes calls to the Kubernetes API and must run in an environment with a [kubeconfig](https://kubernetes.io/docs/concepts/configuration/organize-cluster-access-kubeconfig/) with sufficient permission.
+The application runs as follows,
+
+1. Identifies CVM nodes
+1. Fetches attestation reports (JWT) from each guest attest pod
+1. For each token,
+    1. Verifies token signature
+    1. Appraises report against policy, written as a [Rego](https://www.openpolicyagent.org/docs/policy-language) policy
+1. Taint nodes which fail and remove taint from nodes which pass
+1. Taint CVM nodes which _do not_ run guest attest
+
+If a report fails signature verification, or appraisal, the node is given a [taint](https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/)  `FailedAttestation` with effect `NoSchedule`.
+This ensures that pods will not be scheduled to these nodes, unless they explicitly tolerate that taint.
+Hence, Kubernetes will node schedule pods on nodes fail which to be appraised.
+The exception to this is pods which are marked as tolerating the taint.
+The guest attest pod [tolerates `FailedAttestation`](https://github.com/alan-turing-institute/FRIDGE-attestation/blob/8aae707d0fffed52ccb8a66d31c702ab4be1d412/guest_configuration/attest-daemonset.yaml#L16-L19), so it will continue to run.
+This ensures that nodes which fall short of compliance may be reintegrated if they pass appraisal at a later time.
+
+The application accepts a policy written in the [Rego language](https://www.openpolicyagent.org/docs/policy-language).
+This policy must return the following expressions,
+
+- `allow`, the appraisal result
+- `violation_count`, the number of policy violations
+- `violations`, a list of violation messages
 
 (sec-poc-demonstration)=
 ## Demonstration
