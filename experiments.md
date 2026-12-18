@@ -495,7 +495,7 @@ This is likely an acceptable compromise for TREs considering TEEs enable strong 
 However, there were some shortcomings in our approach.
 The attestation process we performed was manual and relied on a person, with a administrator account, performing tasks on the guest, then reviewing the report.
 A clear improvement would be to automate the requesting and handling of attestation reports, including admitting or removing CVMs from the TRE based on their report's appraisal.
-We implemented such a system in our proof of concept.
+We implemented such a system in our [proof of concept](./proof_of_concept.md).
 
 The TEE was not configured as a TRE.
 This was convenient for the purposes of the experiment, as we could install packages and fetch foundation models for fine training from the internet.
